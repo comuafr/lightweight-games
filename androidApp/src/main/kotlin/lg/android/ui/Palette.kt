@@ -53,6 +53,18 @@ internal object Palette {
         0xFF06626C.toInt(), // NUMBER_6
         0xFF20202C.toInt(), // NUMBER_7
         0xFF5A5A6A.toInt(), // NUMBER_8
+        0xFF3FA9C9.toInt(), // MIX_1
+        0xFF55AE66.toInt(), // MIX_2
+        0xFFE3B32E.toInt(), // MIX_3
+        0xFFDE5F88.toInt(), // MIX_4
+        0xFFEC8440.toInt(), // MIX_5
+        0xFF8A6BD0.toInt(), // MIX_6
+        0xFFFFF1DC.toInt(), // MIX_PANEL
+        0xFFFFFCF5.toInt(), // MIX_CELL_A
+        0xFFF9E9D2.toInt(), // MIX_CELL_B
+        0xFF3A3357.toInt(), // MIX_INK
+        0xFF7A7296.toInt(), // MIX_INK_DIM
+        0xFF5FB4F0.toInt(), // MIX_ICE
     )
 
     private val DARK: IntArray = intArrayOf(
@@ -96,6 +108,18 @@ internal object Palette {
         0xFF4FD6D0.toInt(), // NUMBER_6
         0xFFF3F3FA.toInt(), // NUMBER_7
         0xFFA8A8BA.toInt(), // NUMBER_8
+        0xFF3FA9C9.toInt(), // MIX_1
+        0xFF55AE66.toInt(), // MIX_2
+        0xFFE3B32E.toInt(), // MIX_3
+        0xFFDE5F88.toInt(), // MIX_4
+        0xFFEC8440.toInt(), // MIX_5
+        0xFF8A6BD0.toInt(), // MIX_6
+        0xFFFFF1DC.toInt(), // MIX_PANEL
+        0xFFFFFCF5.toInt(), // MIX_CELL_A
+        0xFFF9E9D2.toInt(), // MIX_CELL_B
+        0xFF3A3357.toInt(), // MIX_INK
+        0xFF7A7296.toInt(), // MIX_INK_DIM
+        0xFF5FB4F0.toInt(), // MIX_ICE
     )
 
     init {

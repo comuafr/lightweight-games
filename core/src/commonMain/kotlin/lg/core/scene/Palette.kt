@@ -52,6 +52,20 @@ public object Palette {
     public const val NUMBER_7: Int = 38
     public const val NUMBER_8: Int = 39
 
+    // Mix-Up has its own light, warm board, the same in both themes: six shape colors, then the board itself.
+    public const val MIX_1: Int = 40
+    public const val MIX_2: Int = 41
+    public const val MIX_3: Int = 42
+    public const val MIX_4: Int = 43
+    public const val MIX_5: Int = 44
+    public const val MIX_6: Int = 45
+    public const val MIX_PANEL: Int = 46
+    public const val MIX_CELL_A: Int = 47
+    public const val MIX_CELL_B: Int = 48
+    public const val MIX_INK: Int = 49
+    public const val MIX_INK_DIM: Int = 50
+    public const val MIX_ICE: Int = 51
+
     /** Total number of palette entries; platform color tables must have this size. */
-    public const val COUNT: Int = 40
+    public const val COUNT: Int = 52
 }

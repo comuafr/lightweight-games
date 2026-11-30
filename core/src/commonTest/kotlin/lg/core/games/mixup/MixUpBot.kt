@@ -56,9 +56,9 @@ internal object MixUpBot {
 
     private fun value(board: MixUpBoard, rules: Level, a: Int, b: Int): Int {
         scratch.copyFrom(board)
-        val bomb = scratch.special[a] == MixUpBoard.BOMB || scratch.special[b] == MixUpBoard.BOMB
+        val special = scratch.isSpecialSwap(a, b)
         scratch.swap(a, b)
-        if (bomb) scratch.computeBombSwap(a, b) else scratch.computeClear(a, b)
+        if (special) scratch.computeSwap(a, b) else scratch.computeClear(a, b)
         var value = 0
         for (i in 0 until MixUpBoard.CELLS) {
             if (!scratch.marked[i]) continue

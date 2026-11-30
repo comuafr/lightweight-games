@@ -259,10 +259,22 @@ public class MixUpGame : Game {
         phaseMs = 0
     }
 
+    /** Tells the board what the level still wants, for its fish. */
+    private fun aimFish() {
+        board.wantsIce = current.goal == Goal.ICE
+        var wanted = 0
+        if (current.goal == Goal.COLLECT) {
+            for (s in 0 until MixUpBoard.SHAPES) if (remaining[s] > 0) wanted = wanted or (1 shl s)
+        }
+        board.wantedShapes = wanted
+    }
+
     private fun finishSwap() {
-        val bomb = board.special[swapA] == MixUpBoard.BOMB || board.special[swapB] == MixUpBoard.BOMB
+        val special = board.isSpecialSwap(swapA, swapB)
         board.swap(swapA, swapB)
-        if (bomb) board.computeBombSwap(swapA, swapB) else board.computeClear(swapA, swapB)
+        aimFish()
+        // The player's piece went from swapA to swapB.
+        if (special) board.computeSwap(swapA, swapB, rng) else board.computeClear(swapA, swapB, rng)
         cascade = 1
         startClear()
     }
@@ -296,7 +308,8 @@ public class MixUpGame : Game {
 
     private fun finishFall() {
         board.fallRows.fill(0)
-        if (board.computeClear()) {
+        aimFish()
+        if (board.computeClear(rng = rng)) {
             cascade++
             startClear()
             return
@@ -326,6 +339,8 @@ public class MixUpGame : Game {
 
     override fun render(scene: Scene) {
         scene.rect(0f, 0f, viewWidth.coerceAtLeast(0f), viewHeight.coerceAtLeast(0f), Palette.BG)
+        // The game's own light panel, below the session's score line (which keeps the theme's colors).
+        renderPanel(scene, viewHeight - PANEL_TOP_PT)
         if (choosing) {
             renderLevelChoice(scene)
             return
@@ -339,16 +354,20 @@ public class MixUpGame : Game {
         }
     }
 
+    private fun renderPanel(scene: Scene, height: Float) {
+        scene.rect(0f, PANEL_TOP_PT, viewWidth.coerceAtLeast(0f), height.coerceAtLeast(0f), Palette.MIX_PANEL, radius = 10f)
+    }
+
     private fun renderBoard(scene: Scene) {
         for (i in 0 until MixUpBoard.CELLS) {
             val x = boardX + i % MixUpBoard.COLS * cell
             val y = BOARD_Y_PT + i / MixUpBoard.COLS * cell
-            scene.rect(x, y, cell, cell, if (cellShade(i)) Palette.BEZEL_EDGE else Palette.BEZEL)
+            scene.rect(x, y, cell, cell, cellColor(i))
         }
         if (selected >= 0) {
             val x = boardX + selected % MixUpBoard.COLS * cell
             val y = BOARD_Y_PT + selected / MixUpBoard.COLS * cell
-            scene.rect(x, y, cell, cell, Palette.NEON_WHITE, radius = 8f, alpha = 0.35f)
+            scene.rect(x, y, cell, cell, Palette.MIX_INK, radius = 8f, alpha = 0.22f)
         }
         val t = progressOfPhase()
         for (i in 0 until MixUpBoard.CELLS) {
@@ -370,8 +389,9 @@ public class MixUpGame : Game {
                 if (left > 0f) cy -= left * cell
                 if (cy < BOARD_Y_PT - cell * 0.4f) continue
             }
-            renderShape(scene, board.shape[i], board.special[i], cx, cy, size)
+            renderShape(scene, board.shape[i], board.special[i], cx, cy, size, cellColor(i))
         }
+        if (phase == Phase.CLEAR) renderFlights(scene, t)
         for (i in 0 until MixUpBoard.CELLS) {
             if (board.ice[i] == 0) continue
             val x = boardX + i % MixUpBoard.COLS * cell
@@ -380,7 +400,8 @@ public class MixUpGame : Game {
         }
     }
 
-    private fun cellShade(i: Int): Boolean = (i % MixUpBoard.COLS + i / MixUpBoard.COLS) % 2 == 0
+    private fun cellColor(i: Int): Int =
+        if ((i % MixUpBoard.COLS + i / MixUpBoard.COLS) % 2 == 0) Palette.MIX_CELL_A else Palette.MIX_CELL_B
 
     private fun progressOfPhase(): Float {
         val total = when (phase) {
@@ -393,43 +414,78 @@ public class MixUpGame : Game {
         return (phaseMs / total.toFloat()).coerceIn(0f, 1f)
     }
 
+    /** The fish under way: a thin wake from where it left, and the fish itself getting to its target. */
+    private fun renderFlights(scene: Scene, t: Float) {
+        for (k in 0 until board.flights) {
+            val from = board.flightFrom[k]
+            val to = board.flightTo[k]
+            val x0 = boardX + (from % MixUpBoard.COLS + 0.5f) * cell
+            val y0 = BOARD_Y_PT + (from / MixUpBoard.COLS + 0.5f) * cell
+            val x = x0 + (boardX + (to % MixUpBoard.COLS + 0.5f) * cell - x0) * t
+            val y = y0 + (BOARD_Y_PT + (to / MixUpBoard.COLS + 0.5f) * cell - y0) * t
+            scene.line(x0, y0, x, y, Palette.MIX_INK, width = 2f, alpha = 0.4f)
+            renderFish(scene, x, y, cell * 0.3f)
+        }
+    }
+
+    /** A small dark fish looking left, of "radius" [r]. */
+    private fun renderFish(scene: Scene, cx: Float, cy: Float, r: Float) {
+        scene.circle(cx - r * 0.2f, cy, r * 0.62f, Palette.MIX_INK)
+        // The tail, widening to the right.
+        scene.rect(cx + r * 0.3f, cy - r * 0.25f, r * 0.35f, r * 0.5f, Palette.MIX_INK)
+        scene.rect(cx + r * 0.62f, cy - r * 0.6f, r * 0.32f, r * 1.2f, Palette.MIX_INK)
+        scene.circle(cx - r * 0.45f, cy - r * 0.12f, r * 0.15f, Palette.NEON_WHITE)
+    }
+
     /** Draws one piece of "radius" [r] centred at ([cx], [cy]): each kind has its own outline and color. */
-    private fun renderShape(scene: Scene, shape: Int, special: Int, cx: Float, cy: Float, r: Float) {
+    private fun renderShape(scene: Scene, shape: Int, special: Int, cx: Float, cy: Float, r: Float, behind: Int) {
+        if (special == MixUpBoard.EXPLOSIVE) {
+            // A double frame around the shape.
+            for (k in FRAME_SIZES.indices) {
+                val half = r * FRAME_SIZES[k]
+                val color = if (k % 2 == 0) Palette.MIX_INK else behind
+                val alpha = if (k % 2 == 0) FRAME_ALPHA else 1f
+                scene.rect(cx - half, cy - half, 2f * half, 2f * half, color, radius = r * 0.3f, alpha = alpha)
+            }
+        }
         when (shape) {
             0 -> {
-                scene.circle(cx, cy, r, Palette.NEON_CYAN)
+                scene.circle(cx, cy, r, Palette.MIX_1)
                 scene.circle(cx - r * 0.35f, cy - r * 0.35f, r * 0.2f, Palette.NEON_WHITE)
             }
             1 -> {
-                scene.rect(cx - r * 0.85f, cy - r * 0.85f, r * 1.7f, r * 1.7f, Palette.NEON_GREEN, radius = r * 0.25f)
+                scene.rect(cx - r * 0.85f, cy - r * 0.85f, r * 1.7f, r * 1.7f, Palette.MIX_2, radius = r * 0.25f)
                 scene.rect(cx - r * 0.55f, cy - r * 0.55f, r * 0.4f, r * 0.4f, Palette.NEON_WHITE)
             }
             2 -> for (k in 0 until STEPS) {
                 // A stepped, pixel-art triangle.
                 val w = r * 2.2f * (k + 1) / STEPS
-                scene.rect(cx - w / 2f, cy - r + k * r * 2f / STEPS, w, r * 2f / STEPS + 0.5f, Palette.NEON_YELLOW)
+                scene.rect(cx - w / 2f, cy - r + k * r * 2f / STEPS, w, r * 2f / STEPS + 0.5f, Palette.MIX_3)
             }
             3 -> for (k in 0 until DIAMOND_ROWS) {
                 // Widths grow evenly to the middle row and shrink back: a pointed diamond, unlike the plus.
                 val w = r * 2.3f * (1 + 2 * minOf(k, DIAMOND_ROWS - 1 - k)) / DIAMOND_ROWS
                 val h = r * 2.4f / DIAMOND_ROWS
-                scene.rect(cx - w / 2f, cy - r * 1.2f + k * h, w, h + 0.5f, Palette.NEON_PINK)
+                scene.rect(cx - w / 2f, cy - r * 1.2f + k * h, w, h + 0.5f, Palette.MIX_4)
             }
             4 -> {
-                scene.rect(cx - r, cy - r * 0.36f, r * 2f, r * 0.72f, Palette.NEON_ORANGE, radius = r * 0.12f)
-                scene.rect(cx - r * 0.36f, cy - r, r * 0.72f, r * 2f, Palette.NEON_ORANGE, radius = r * 0.12f)
+                scene.rect(cx - r, cy - r * 0.36f, r * 2f, r * 0.72f, Palette.MIX_5, radius = r * 0.12f)
+                scene.rect(cx - r * 0.36f, cy - r, r * 0.72f, r * 2f, Palette.MIX_5, radius = r * 0.12f)
             }
             5 -> {
-                scene.circle(cx, cy, r, Palette.NEON_PURPLE)
-                scene.circle(cx, cy, r * 0.48f, Palette.BEZEL)
+                scene.circle(cx, cy, r, Palette.MIX_6)
+                scene.circle(cx, cy, r * 0.48f, behind)
             }
             MixUpBoard.BOMB_SHAPE -> {
+                // A dark rim so that the white disc stands out on the light board.
+                scene.circle(cx, cy, r * 1.16f, Palette.MIX_INK)
                 scene.circle(cx, cy, r * 1.05f, Palette.NEON_WHITE)
                 for (k in 0 until MixUpBoard.SHAPES) {
                     scene.circle(cx + DOT_X[k] * r * 0.6f, cy + DOT_Y[k] * r * 0.6f, r * 0.22f, SHAPE_COLORS[k])
                 }
             }
         }
+        if (special == MixUpBoard.FISH) renderFish(scene, cx, cy, r * 0.85f)
         if (special == MixUpBoard.ROW_CLEARER || special == MixUpBoard.COLUMN_CLEARER) {
             for (k in -1..1) {
                 val d = k * r * 0.42f
@@ -443,8 +499,8 @@ public class MixUpGame : Game {
     }
 
     private fun renderIce(scene: Scene, x: Float, y: Float, size: Float, layers: Int) {
-        val alpha = if (layers >= 2) 0.5f else 0.28f
-        scene.rect(x + 1f, y + 1f, size - 2f, size - 2f, Palette.NEON_WHITE, radius = size * 0.12f, alpha = alpha)
+        val alpha = if (layers >= 2) 0.5f else 0.26f
+        scene.rect(x + 1f, y + 1f, size - 2f, size - 2f, Palette.MIX_ICE, radius = size * 0.12f, alpha = alpha)
         scene.line(x + size * 0.15f, y + size * 0.4f, x + size * 0.4f, y + size * 0.15f, Palette.NEON_WHITE, width = 2f)
         if (layers >= 2) {
             scene.line(x + size * 0.6f, y + size * 0.85f, x + size * 0.85f, y + size * 0.6f, Palette.NEON_WHITE, width = 2f)
@@ -452,21 +508,23 @@ public class MixUpGame : Game {
     }
 
     private fun renderStrip(scene: Scene) {
-        scene.rect(0f, 0f, viewWidth.coerceAtLeast(0f), BOARD_Y_PT - 2f, Palette.BG)
+        // Covers what falls in from above the board, in the same two layers as underneath.
+        scene.rect(0f, 0f, viewWidth.coerceAtLeast(0f), PANEL_TOP_PT, Palette.BG)
+        renderPanel(scene, BOARD_Y_PT - 2f - PANEL_TOP_PT)
         scene.text(LEVEL_X_PT, HUD_Y_PT, StringKey.LEVEL, Palette.FG_DIM, LABEL_PT)
         scene.number(LEVEL_X_PT + LEVEL_NUMBER_OFFSET_PT, HUD_Y_PT, level, Palette.FG, LABEL_PT)
 
-        scene.text(MOVES_X_PT, STRIP_LABEL_Y_PT, StringKey.MOVES, Palette.FG_DIM, LABEL_PT, Align.CENTER)
-        val color = if (movesLeft <= 3) Palette.DANGER else Palette.FG
+        scene.text(MOVES_X_PT, STRIP_LABEL_Y_PT, StringKey.MOVES, Palette.MIX_INK_DIM, LABEL_PT, Align.CENTER)
+        val color = if (movesLeft <= 3) Palette.DANGER else Palette.MIX_INK
         scene.number(MOVES_X_PT, STRIP_VALUE_Y_PT, movesLeft, color, BIG_PT, Align.CENTER)
 
         val goalX = viewWidth * 0.64f
-        scene.text(goalX, STRIP_LABEL_Y_PT, StringKey.GOAL, Palette.FG_DIM, LABEL_PT, Align.CENTER)
+        scene.text(goalX, STRIP_LABEL_Y_PT, StringKey.GOAL, Palette.MIX_INK_DIM, LABEL_PT, Align.CENTER)
         when (current.goal) {
             Goal.SCORE -> {
-                scene.number(goalX - 6f, STRIP_VALUE_Y_PT, score, Palette.FG, VALUE_PT, Align.RIGHT)
-                scene.label(goalX, STRIP_VALUE_Y_PT, "/", Palette.FG_DIM, VALUE_PT, Align.CENTER)
-                scene.number(goalX + 6f, STRIP_VALUE_Y_PT, current.scoreTarget, Palette.NEON_YELLOW, VALUE_PT)
+                scene.number(goalX - 6f, STRIP_VALUE_Y_PT, score, Palette.MIX_INK, VALUE_PT, Align.RIGHT)
+                scene.label(goalX, STRIP_VALUE_Y_PT, "/", Palette.MIX_INK_DIM, VALUE_PT, Align.CENTER)
+                scene.number(goalX + 6f, STRIP_VALUE_Y_PT, current.scoreTarget, Palette.MIX_5, VALUE_PT)
             }
             Goal.COLLECT -> {
                 val wanted = current.collect
@@ -474,14 +532,14 @@ public class MixUpGame : Game {
                 for (k in 0 until count) {
                     val x = goalX + (k - (count - 1) / 2f) * GOAL_STEP_PT
                     val shape = wanted[2 * k]
-                    // The icon sits on a dark patch, as on the board.
-                    scene.rect(x - 28f, STRIP_VALUE_Y_PT - 13f, 26f, 26f, Palette.BEZEL, radius = 5f)
-                    renderShape(scene, shape, MixUpBoard.NONE, x - 15f, STRIP_VALUE_Y_PT, 9f)
+                    // The icon sits on a cell, as on the board.
+                    scene.rect(x - 28f, STRIP_VALUE_Y_PT - 13f, 26f, 26f, Palette.MIX_CELL_A, radius = 5f)
+                    renderShape(scene, shape, MixUpBoard.NONE, x - 15f, STRIP_VALUE_Y_PT, 9f, Palette.MIX_CELL_A)
                     renderCount(scene, x + 2f, remaining[shape])
                 }
             }
             Goal.ICE -> {
-                scene.rect(goalX - 28f, STRIP_VALUE_Y_PT - 13f, 26f, 26f, Palette.BEZEL, radius = 5f)
+                scene.rect(goalX - 28f, STRIP_VALUE_Y_PT - 13f, 26f, 26f, Palette.MIX_CELL_A, radius = 5f)
                 renderIce(scene, goalX - 28f, STRIP_VALUE_Y_PT - 13f, 26f, 2)
                 renderCount(scene, goalX + 2f, board.iceLeft)
             }
@@ -491,7 +549,7 @@ public class MixUpGame : Game {
     /** What is still wanted, or a tick once there is nothing left. */
     private fun renderCount(scene: Scene, x: Float, left: Int) {
         if (left > 0) {
-            scene.number(x, STRIP_VALUE_Y_PT, left, Palette.FG, VALUE_PT)
+            scene.number(x, STRIP_VALUE_Y_PT, left, Palette.MIX_INK, VALUE_PT)
         } else {
             scene.line(x, STRIP_VALUE_Y_PT, x + 6f, STRIP_VALUE_Y_PT + 6f, Palette.OK, width = 4f)
             scene.line(x + 6f, STRIP_VALUE_Y_PT + 6f, x + 18f, STRIP_VALUE_Y_PT - 8f, Palette.OK, width = 4f)
@@ -499,28 +557,28 @@ public class MixUpGame : Game {
     }
 
     private fun renderLevelChoice(scene: Scene) {
-        scene.text(viewWidth / 2f, CHOICE_TITLE_Y_PT, StringKey.LEVEL, Palette.FG, BIG_PT, Align.CENTER)
+        scene.text(viewWidth / 2f, CHOICE_TITLE_Y_PT, StringKey.LEVEL, Palette.MIX_INK, BIG_PT, Align.CENTER)
         val reachable = minOf(furthestLevel, LEVEL_COUNT)
         for (n in 1..LEVEL_COUNT) {
             val x = choiceX() + (n - 1) % CHOICE_COLS * (CHOICE_TILE_PT + CHOICE_GAP_PT)
             val y = CHOICE_Y_PT + (n - 1) / CHOICE_COLS * (CHOICE_TILE_PT + CHOICE_GAP_PT)
             val color = when {
-                n > reachable -> Palette.GRID
+                n > reachable -> Palette.MIX_CELL_B
                 n < furthestLevel -> Palette.OK
                 else -> Palette.ACCENT
             }
             scene.rect(x, y, CHOICE_TILE_PT, CHOICE_TILE_PT, color, radius = 8f)
             if (n > reachable) {
-                scene.number(x + CHOICE_TILE_PT / 2f, y + 13f, n, Palette.FG_DIM, LABEL_PT, Align.CENTER)
+                scene.number(x + CHOICE_TILE_PT / 2f, y + 13f, n, Palette.MIX_INK_DIM, LABEL_PT, Align.CENTER)
                 // A small padlock under the number.
                 val cx = x + CHOICE_TILE_PT / 2f
                 val top = y + 34f
-                scene.arc(cx, top, 7.5f, 180f, 180f, Palette.FG_DIM)
+                scene.arc(cx, top, 7.5f, 180f, 180f, Palette.MIX_INK_DIM)
                 scene.arc(cx, top, 4.5f, 180f, 180f, color)
-                scene.rect(cx - 10f, top, 20f, 14f, Palette.FG_DIM, radius = 3f)
+                scene.rect(cx - 10f, top, 20f, 14f, Palette.MIX_INK_DIM, radius = 3f)
                 scene.circle(cx, top + 6f, 1.8f, color)
             } else {
-                scene.number(x + CHOICE_TILE_PT / 2f, y + CHOICE_TILE_PT / 2f, n, Palette.BG, VALUE_PT, Align.CENTER)
+                scene.number(x + CHOICE_TILE_PT / 2f, y + CHOICE_TILE_PT / 2f, n, Palette.NEON_WHITE, VALUE_PT, Align.CENTER)
             }
         }
     }
@@ -578,8 +636,10 @@ public class MixUpGame : Game {
         val newLevel = map["level"]?.toIntOrNull() ?: return false
         if (newLevel !in 1..LEVEL_COUNT) return false
         val rules = MixUpLevels.all[newLevel - 1]
-        val newMoves = map["moves"]?.toIntOrNull() ?: return false
-        if (newMoves !in 1..rules.moves) return false
+        val savedMoves = map["moves"]?.toIntOrNull() ?: return false
+        if (savedMoves !in 1..MOST_MOVES_EVER) return false
+        // A level since made shorter: the game saved before goes on, with at most what the level now leaves.
+        val newMoves = minOf(savedMoves, rules.moves - 1)
         val newScore = map["score"]?.toIntOrNull() ?: return false
         if (newScore < 0) return false
         val shapes = map["shapes"] ?: return false
@@ -591,7 +651,7 @@ public class MixUpGame : Game {
         for (i in 0 until MixUpBoard.CELLS) {
             val s = shapes[i] - '0'
             val p = specials[i] - '0'
-            if (p !in MixUpBoard.NONE..MixUpBoard.BOMB) return false
+            if (p !in MixUpBoard.NONE..MixUpBoard.FISH) return false
             if (if (p == MixUpBoard.BOMB) s != MixUpBoard.BOMB_SHAPE else s !in 0 until rules.colors) return false
             if (ices[i] - '0' !in 0..2) return false
         }
@@ -625,6 +685,8 @@ public class MixUpGame : Game {
 
     public companion object {
         internal const val LEVEL_COUNT = 30
+        /** The longest level any version had; saves above it are broken. */
+        private const val MOST_MOVES_EVER = 35
         private const val POINTS_PER_CELL = 10
 
         private const val SWAP_MS = 140
@@ -637,6 +699,7 @@ public class MixUpGame : Game {
         private const val DRAG_SHARE = 0.4f
 
         private const val SIDE_PT = 5f
+        private const val PANEL_TOP_PT = 28f
         private const val BOARD_Y_PT = 100f
         private const val SHAPE_RADIUS = 0.34f
         private const val STEPS = 5
@@ -661,11 +724,14 @@ public class MixUpGame : Game {
         private const val CHOICE_Y_PT = 120f
 
         private val SOUNDS = SoundId.entries.toTypedArray()
+        private const val FRAME_ALPHA = 0.7f
+        /** Half sides of the explosive's frames, in piece radii: white, dark, white, dark. */
+        private val FRAME_SIZES = floatArrayOf(1.38f, 1.26f, 1.16f, 1.06f)
         private val DOT_X = floatArrayOf(1f, 0.5f, -0.5f, -1f, -0.5f, 0.5f)
         private val DOT_Y = floatArrayOf(0f, 0.87f, 0.87f, 0f, -0.87f, -0.87f)
         private val SHAPE_COLORS = intArrayOf(
-            Palette.NEON_CYAN, Palette.NEON_GREEN, Palette.NEON_YELLOW,
-            Palette.NEON_PINK, Palette.NEON_ORANGE, Palette.NEON_PURPLE,
+            Palette.MIX_1, Palette.MIX_2, Palette.MIX_3,
+            Palette.MIX_4, Palette.MIX_5, Palette.MIX_6,
         )
 
         public val META: GameMeta = GameMeta(

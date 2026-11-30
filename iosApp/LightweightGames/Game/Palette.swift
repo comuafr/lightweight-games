@@ -4,7 +4,7 @@ import UIKit
 /// index (see `PaletteIndex` in CoreConstants.swift), light- and
 /// dark-appearance aware via `UIColor`'s dynamic-provider initializer.
 enum ScenePalette {
-    /// Indexed exactly like `PaletteIndex` (BG=0 ... NUMBER_8=39).
+    /// Indexed exactly like `PaletteIndex` (BG=0 ... MIX_ICE=51).
     /// `colors.count == PaletteIndex.count` is asserted by SmokeTests.
     static let colors: [UIColor] = [
         // BG
@@ -140,6 +140,19 @@ enum ScenePalette {
                 ? UIColor(red: 0.659, green: 0.659, blue: 0.729, alpha: 1)
                 : UIColor(red: 0.353, green: 0.353, blue: 0.416, alpha: 1)
         },
+        // Mix-Up: its shape colors and its light board, the same in both themes.
+        UIColor(red: 0.247, green: 0.663, blue: 0.788, alpha: 1), // mix1
+        UIColor(red: 0.333, green: 0.682, blue: 0.400, alpha: 1), // mix2
+        UIColor(red: 0.890, green: 0.702, blue: 0.180, alpha: 1), // mix3
+        UIColor(red: 0.871, green: 0.373, blue: 0.533, alpha: 1), // mix4
+        UIColor(red: 0.925, green: 0.518, blue: 0.251, alpha: 1), // mix5
+        UIColor(red: 0.541, green: 0.420, blue: 0.816, alpha: 1), // mix6
+        UIColor(red: 1.000, green: 0.945, blue: 0.863, alpha: 1), // MIX_PANEL
+        UIColor(red: 1.000, green: 0.988, blue: 0.961, alpha: 1), // MIX_CELL_A
+        UIColor(red: 0.976, green: 0.914, blue: 0.824, alpha: 1), // MIX_CELL_B
+        UIColor(red: 0.227, green: 0.200, blue: 0.341, alpha: 1), // MIX_INK
+        UIColor(red: 0.478, green: 0.447, blue: 0.588, alpha: 1), // MIX_INK_DIM
+        UIColor(red: 0.373, green: 0.706, blue: 0.941, alpha: 1), // MIX_ICE
     ]
 
     /// Resolves `colors` against `traitCollection` (light/dark) into a flat

@@ -150,7 +150,12 @@ public class MixUpGameTest {
         move(game)
         val data = assertNotNull(game.snapshot())
         assertFalse(MixUpGame().restore(data.replace("level=17", "level=31")))
-        assertFalse(MixUpGame().restore(data.replace("moves=24", "moves=99")))
+        assertFalse(MixUpGame().restore(data.replace(Regex("moves=[0-9]+"), "moves=99")))
+        // A save from when the level was longer is taken up, with what the level now allows.
+        val longer = MixUpGame()
+        assertTrue(longer.restore(data.replace(Regex("moves=[0-9]+"), "moves=24")))
+        assertEquals(MixUpLevels.all[16].moves - 1, longer.movesLeft)
+        assertTrue(longer.canResume)
         assertFalse(MixUpGame().restore("level=1"))
         assertFalse(MixUpGame().restore(""))
     }
@@ -166,5 +171,28 @@ public class MixUpGameTest {
         game.render(scene)
         assertEquals(0, scene.dropped)
         assertTrue(scene.count < 900, "the session adds its own primitives: ${scene.count}")
+        // The heaviest bonus to draw, everywhere.
+        for (i in 0 until MixUpBoard.CELLS) game.testBoard.special[i] = MixUpBoard.EXPLOSIVE
+        scene.clear()
+        game.render(scene)
+        assertEquals(0, scene.dropped)
+        assertTrue(scene.count < 1200, "the session adds its own primitives: ${scene.count}")
+    }
+
+    @Test
+    public fun theNewBonusesAreSavedAndOldSavesStillLoad() {
+        val game = level(1)
+        move(game)
+        MixUpBot.settle(game)
+        game.testBoard.special[3] = MixUpBoard.EXPLOSIVE
+        game.testBoard.special[4] = MixUpBoard.FISH
+        val data = assertNotNull(game.snapshot())
+        val restored = MixUpGame()
+        assertTrue(restored.restore(data))
+        assertEquals(MixUpBoard.EXPLOSIVE, restored.testBoard.special[3])
+        assertEquals(MixUpBoard.FISH, restored.testBoard.special[4])
+        // Saves of the previous version only hold the values 0 to 3.
+        assertTrue(MixUpGame().restore(data.replace(Regex("special=[0-9]+"), "special=" + "0".repeat(MixUpBoard.CELLS))))
+        assertFalse(MixUpGame().restore(data.replace(Regex("special=[0-9]+"), "special=" + "9".repeat(MixUpBoard.CELLS))))
     }
 }

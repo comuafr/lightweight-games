@@ -57,9 +57,21 @@ enum PaletteIndex {
     static let number6 = 37
     static let number7 = 38
     static let number8 = 39
+    static let mix1 = 40
+    static let mix2 = 41
+    static let mix3 = 42
+    static let mix4 = 43
+    static let mix5 = 44
+    static let mix6 = 45
+    static let mixPanel = 46
+    static let mixCellA = 47
+    static let mixCellB = 48
+    static let mixInk = 49
+    static let mixInkDim = 50
+    static let mixIce = 51
 
     /// Total number of palette entries; `ScenePalette.colors.count` must equal this.
-    static let count = 40
+    static let count = 52
 }
 
 /// Mirrors `lg.core.scene.Prim` (values stored in `Scene.kind`, a `ByteArray`
