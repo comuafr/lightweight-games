@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Builds every icon and store graphic from the key art, store/play/feature-final.png. Needs Pillow and numpy.
+"""Builds the feature graphics and the product icon from the key art, store/play/feature-final.png. Needs Pillow
+and numpy.
 
-  store/play/icon_512.png                       Google Play icon (full square: Play rounds the corners)
   store/play/feature_1024x500_<lang>.png        feature graphics of the six listing languages
   store/play/product_icon_unlock_all_512.png    icon of the in-app product
-  androidApp/src/main/res/                      launcher icon (adaptive, plus a bitmap for Android 7)
-  iosApp/.../AppIcon.appiconset/ios_AppIcon.png  iOS icon (1024, no alpha)
 
-Screenshots are not touched. Usage: tools/icons/gen_store_art.py
+The application icon, on the devices and in the store (store/play/icon_512.png), is the light vector mark
+(androidApp/src/main/res/drawable/ic_launcher_fg.xml): it is not built from this art. Screenshots are not touched. Usage: tools/icons/gen_store_art.py
 """
 import os
 
@@ -17,8 +16,6 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOURCE = os.path.join(ROOT, "store/play/feature-final.png")
 PLAY = os.path.join(ROOT, "store/play")
-RES = os.path.join(ROOT, "androidApp/src/main/res")
-IOS_ICON = os.path.join(ROOT, "iosApp/LightweightGames/Assets.xcassets/AppIcon.appiconset/ios_AppIcon.png")
 FONT = "/usr/share/fonts/truetype/ubuntu/UbuntuSans[wdth,wght].ttf"
 
 # The key art is a rounded tile on a white page: what lies inside this rounded square (source pixels, 1024 wide)
@@ -144,38 +141,7 @@ def product_icon(path):
     img.save(path)
 
 
-def launcher():
-    # Adaptive icon: a 108 dp canvas of which 72 dp show, often through a circle. The picture is laid over 64 dp of it
-    # so that the corner details (the no-wifi badge) stay inside the circle.
-    canvas = 1024 * 108 // 64
-    fg = extended(canvas).resize((432, 432), Image.LANCZOS)
-    os.makedirs(os.path.join(RES, "drawable-nodpi"), exist_ok=True)
-    fg.save(os.path.join(RES, "drawable-nodpi/ic_launcher_art.webp"), quality=82, method=6)
-    # Android 7 (API 24 and 25) has no adaptive icons: a plain bitmap, rounded square and round.
-    os.makedirs(os.path.join(RES, "mipmap-xxxhdpi"), exist_ok=True)
-    for name, image, radius in (
-        ("ic_launcher", square(192), 40),
-        ("ic_launcher_round", extended(1152).resize((192, 192), Image.LANCZOS), 96),
-    ):
-        icon = image.convert("RGBA")
-        icon.putalpha(rounded_mask(192, radius))
-        icon.save(os.path.join(RES, f"mipmap-xxxhdpi/{name}.webp"), quality=85, method=6)
-
-
-def ios_art():
-    """The art as an ordinary image of the iOS app (96 pt at 3x), shown on the "unlock all" screen."""
-    folder = os.path.join(os.path.dirname(os.path.dirname(IOS_ICON)), "AppArt.imageset")
-    os.makedirs(folder, exist_ok=True)
-    square(288).save(os.path.join(folder, "app_art.png"), optimize=True)
-    with open(os.path.join(folder, "Contents.json"), "w") as f:
-        f.write('{\n  "images" : [\n    { "filename" : "app_art.png", "idiom" : "universal" }\n  ],\n'
-                '  "info" : { "author" : "xcode", "version" : 1 }\n}\n')
-
-
 def main():
-    square(512).save(os.path.join(PLAY, "icon_512.png"), optimize=True)
-    square(1024).save(IOS_ICON, optimize=True)
-    ios_art()
     # The app exists in English and French only, so the other store languages keep the title "Light Games".
     for code, title, sentences in (
         ("en", "Light Games", ("15 tiny offline games.", "No ads.")),
@@ -187,7 +153,6 @@ def main():
     ):
         feature(os.path.join(PLAY, f"feature_1024x500_{code}.png"), title, sentences)
     product_icon(os.path.join(PLAY, "product_icon_unlock_all_512.png"))
-    launcher()
     print("ok")
 
 

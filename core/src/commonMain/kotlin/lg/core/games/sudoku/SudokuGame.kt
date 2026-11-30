@@ -45,8 +45,11 @@ import kotlin.math.sin
  * erase key) if it isn't a given.
  *
  * With the [pencil] on, digit keys instead add or remove small notes in an empty
- * cell ([notes], one bit per digit). Notes are entirely the player's: nothing
- * removes them but the player; a digit entered in the cell only hides them.
+ * cell ([notes], one bit per digit). Entering a digit removes it from the notes
+ * of the same row, column and block, which it makes useless (the notes of the
+ * cell itself are only hidden, and come back if it is erased). A note written
+ * against a digit already in sight is drawn in red. Tapping a digit of the grid
+ * turns every cell with that digit green; entering or erasing one ends this.
  *
  * Nothing tells a wrong digit from a right one while playing (same color, same
  * sound, and the score counts filled cells). Only a grid that is full and not the
@@ -82,6 +85,9 @@ public class SudokuGame : Game {
     private val solution = IntArray(CELL_COUNT)
     private val current = IntArray(CELL_COUNT)
     private var selected: Int = -1
+
+    /** True after a tap on a digit already in the grid: its likes are shown in green. */
+    private var showingSame: Boolean = false
 
     /** Notes of each cell: bit `d - 1` set when digit `d` is pencilled in. */
     private val notes = IntArray(CELL_COUNT)
@@ -122,6 +128,7 @@ public class SudokuGame : Game {
     }
 
     private fun clearEnd() {
+        showingSame = false
         asking = false
         mistakes.fill(false)
         partyMs = 0
@@ -168,7 +175,7 @@ public class SudokuGame : Game {
 
         val cellIdx = cellAt(gesture.x, gesture.y)
         if (cellIdx != null) {
-            selected = cellIdx
+            tapCell(cellIdx)
             return
         }
         val key = numpadKeyAt(gesture.x, gesture.y)
@@ -188,6 +195,11 @@ public class SudokuGame : Game {
         winSoundPending = false
         partyMs += dtMs
         return true
+    }
+
+    private fun tapCell(cell: Int) {
+        selected = cell
+        showingSame = current[cell] != 0
     }
 
     private fun giveUp() {
@@ -217,6 +229,8 @@ public class SudokuGame : Game {
     private fun applyNumpadKey(value: Int) {
         val sel = selected
         if (sel < 0) return
+        // A key of the pad ends the green display, which only a tap on the grid starts.
+        showingSame = false
         if (given[sel] != 0) return
         if (value == 0) {
             // Erasing takes the digit first (its notes reappear), then the notes.
@@ -228,6 +242,7 @@ public class SudokuGame : Game {
         } else {
             current[sel] = value
             enteredThisMove = true
+            removeUselessNotes(sel, value)
         }
         score = computeScore()
         if (isSolved()) {
@@ -238,6 +253,30 @@ public class SudokuGame : Game {
         } else if (value != 0 && !pencil && isFullButWrong()) {
             asking = true
         }
+    }
+
+    /** Whether cells [a] and [b] share a row, a column or a 3 x 3 block (and are not the same cell). */
+    private fun peers(a: Int, b: Int): Boolean {
+        if (a == b) return false
+        val rowA = a / SIZE
+        val rowB = b / SIZE
+        val colA = a % SIZE
+        val colB = b % SIZE
+        return rowA == rowB || colA == colB || (rowA / 3 == rowB / 3 && colA / 3 == colB / 3)
+    }
+
+    private fun removeUselessNotes(cell: Int, value: Int) {
+        val keep = ALL_NOTES xor (1 shl (value - 1))
+        for (i in 0 until CELL_COUNT) if (peers(cell, i)) notes[i] = notes[i] and keep
+    }
+
+    /** The digits already in the row, column or block of [cell], as a note mask. */
+    private fun digitsInSight(cell: Int): Int {
+        var mask = 0
+        for (i in 0 until CELL_COUNT) {
+            if (current[i] != 0 && peers(cell, i)) mask = mask or (1 shl (current[i] - 1))
+        }
+        return mask
     }
 
     /** Which answer of the question is at ([x], [y]): 0 fix, 1 show the solution, -1 neither. */
@@ -324,6 +363,7 @@ public class SudokuGame : Game {
         selected = idx
     }
     internal fun debugSelected(): Int = selected
+    internal fun debugTapCell(idx: Int): Unit = tapCell(idx)
     internal fun debugNotes(idx: Int): Int = notes[idx]
     internal fun debugPencil(): Boolean = pencil
     internal fun debugAsking(): Boolean = asking
@@ -449,7 +489,16 @@ public class SudokuGame : Game {
             }
         }
 
-        if (selected >= 0) {
+        // Every cell with the same digit as the selected one.
+        val same = if (showingSame && selected >= 0 && !lost) current[selected] else 0
+        if (same != 0) {
+            for (i in 0 until CELL_COUNT) {
+                if (current[i] != same) continue
+                scene.rect(boardRect.x + i % SIZE * cell, boardRect.y + i / SIZE * cell, cell, cell, Palette.OK, alpha = SAME_DIGIT_ALPHA)
+            }
+        }
+
+        if (selected >= 0 && same == 0) {
             val row = selected / SIZE
             val col = selected % SIZE
             scene.rect(boardRect.x + col * cell, boardRect.y + row * cell, cell, cell, Palette.ACCENT, alpha = 0.3f)
@@ -463,7 +512,7 @@ public class SudokuGame : Game {
             // A lost game shows the solution.
             val v = if (lost) solution[i] else current[i]
             if (v == 0) {
-                renderNotes(scene, notes[i], cx, cy, cell)
+                if (notes[i] != 0) renderNotes(scene, notes[i], digitsInSight(i), cx, cy, cell)
                 continue
             }
             val color = when {
@@ -504,13 +553,13 @@ public class SudokuGame : Game {
     }
 
     /** The pencilled digits of an empty cell, each at its own place in a 3 x 3 pattern. */
-    private fun renderNotes(scene: Scene, mask: Int, cx: Float, cy: Float, cell: Float) {
-        if (mask == 0) return
+    private fun renderNotes(scene: Scene, mask: Int, impossible: Int, cx: Float, cy: Float, cell: Float) {
         for (d in 0 until SIZE) {
             if (mask and (1 shl d) == 0) continue
             val x = cx + (d % 3 - 1) * cell * NOTE_STEP
             val y = cy + (d / 3 - 1) * cell * NOTE_STEP
-            scene.number(x, y, d + 1, Palette.FG_DIM, cell * NOTE_SIZE, Align.CENTER)
+            val color = if (impossible and (1 shl d) != 0) Palette.DANGER else Palette.FG_DIM
+            scene.number(x, y, d + 1, color, cell * NOTE_SIZE, Align.CENTER)
         }
     }
 
@@ -693,6 +742,7 @@ public class SudokuGame : Game {
 
         private val UNICORN_LEFT: Array<String> = Array(UNICORN_RIGHT.size) { UNICORN_RIGHT[it].reversed() }
         private const val BLOCK_TINT_ALPHA: Float = 0.16f
+        private const val SAME_DIGIT_ALPHA: Float = 0.55f
         private const val TINTED_LINE_ALPHA: Float = 0.6f
 
         /** Vertical strip reserved for the session HUD (score / best). */

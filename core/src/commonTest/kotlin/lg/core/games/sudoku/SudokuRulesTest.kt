@@ -301,6 +301,86 @@ public class SudokuRulesTest {
         assertTrue(most < 900, "too many primitives: $most")
     }
 
+    private fun sees(a: Int, b: Int) = a != b &&
+        (a / 9 == b / 9 || a % 9 == b % 9 || (a / 27 == b / 27 && a % 9 / 3 == b % 9 / 3))
+
+    /** A blank cell, another blank that sees it, and a blank that does not. */
+    private fun threeBlanks(game: SudokuGame): Triple<Int, Int, Int> {
+        val blanks = (0 until 81).filter { game.debugGiven(it) == 0 }
+        for (a in blanks) {
+            val near = blanks.firstOrNull { sees(a, it) } ?: continue
+            val far = blanks.firstOrNull { it != a && !sees(a, it) } ?: continue
+            return Triple(a, near, far)
+        }
+        error("no suitable blanks")
+    }
+
+    private fun pencilIn(game: SudokuGame, cell: Int, vararg digits: Int) {
+        game.debugSetSelected(cell)
+        tapKey(game, 10)
+        for (d in digits) game.debugApplyNumpadKey(d)
+        tapKey(game, 10)
+    }
+
+    @Test
+    public fun aDigitRemovesTheNotesItMakesUseless(): Unit {
+        val game = newGame()
+        game.debugStartWithDifficulty(SudokuGenerator.Difficulty.HARD)
+        game.resize(360f, 560f)
+        val (cell, near, far) = threeBlanks(game)
+        pencilIn(game, cell, 4, 7)
+        pencilIn(game, near, 4, 7)
+        pencilIn(game, far, 4, 7)
+        game.debugSetSelected(cell)
+        game.debugApplyNumpadKey(4)
+        assertEquals(1 shl 6, game.debugNotes(near), "4 removed from a cell in sight")
+        assertEquals((1 shl 3) or (1 shl 6), game.debugNotes(far), "a cell out of sight keeps its notes")
+        assertEquals((1 shl 3) or (1 shl 6), game.debugNotes(cell), "the cell's own notes are only hidden")
+        // Pencilled entries remove nothing.
+        pencilIn(game, far, 4)
+        assertEquals(1 shl 6, game.debugNotes(near))
+    }
+
+    @Test
+    public fun aNoteThatCannotFitIsRed(): Unit {
+        val game = newGame()
+        game.debugStartWithDifficulty(SudokuGenerator.Difficulty.EASY)
+        game.resize(360f, 560f)
+        val cell = (0 until 81).first { game.debugGiven(it) == 0 }
+        val seen = (0 until 81).first { sees(cell, it) && game.debugGiven(it) != 0 }
+        val bad = game.debugGiven(seen)
+        val fine = game.debugSolution(cell)
+        pencilIn(game, cell, bad, fine)
+        val scene = Scene()
+        game.render(scene)
+        val red = (0 until scene.count).filter { scene.color[it] == Palette.DANGER }
+        assertEquals(listOf(bad), red.map { scene.key[it] })
+    }
+
+    @Test
+    public fun selectingADigitTurnsAllTheSameOnesGreen(): Unit {
+        val game = newGame()
+        game.debugStartWithDifficulty(SudokuGenerator.Difficulty.EASY)
+        game.resize(360f, 560f)
+        fun greens(): Int {
+            val scene = Scene()
+            game.render(scene)
+            return (0 until scene.count).count { scene.color[it] == Palette.OK }
+        }
+        val given = (0 until 81).first { game.debugGiven(it) != 0 }
+        val digit = game.debugGiven(given)
+        game.debugTapCell(given)
+        assertEquals((0 until 81).count { game.debugCurrent(it) == digit }, greens())
+        val blank = (0 until 81).first { game.debugGiven(it) == 0 }
+        game.debugTapCell(blank)
+        assertEquals(0, greens(), "an empty cell highlights nothing")
+        game.debugApplyNumpadKey(digit)
+        assertEquals(0, greens(), "entering a digit colors nothing")
+        // Tapping that same digit once it is there does.
+        game.debugTapCell(blank)
+        assertTrue(greens() > 1)
+    }
+
     @Test
     public fun everyNoteOfEveryCellFitsInTheScene(): Unit {
         val game = newGame()
