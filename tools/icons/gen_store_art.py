@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Builds the feature graphics and the product icon from the key art, store/play/feature-final.png. Needs Pillow
-and numpy.
+"""Builds the feature graphics from the launcher mark, and the product icon from the key art
+store/play/feature-final.png. Needs Pillow and numpy.
 
   store/play/feature_1024x500_<lang>.png        feature graphics of the six listing languages
   store/play/product_icon_unlock_all_512.png    icon of the in-app product
@@ -8,6 +8,7 @@ and numpy.
 The application icon, on the devices and in the store (store/play/icon_512.png), is the light vector mark
 (androidApp/src/main/res/drawable/ic_launcher_fg.xml): it is not built from this art. Screenshots are not touched. Usage: tools/icons/gen_store_art.py
 """
+import math
 import os
 
 import numpy as np
@@ -16,7 +17,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SOURCE = os.path.join(ROOT, "store/play/feature-final.png")
 PLAY = os.path.join(ROOT, "store/play")
-FONT = "/usr/share/fonts/truetype/ubuntu/UbuntuSans[wdth,wght].ttf"
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 # The key art is a rounded tile on a white page: what lies inside this rounded square (source pixels, 1024 wide)
 # is the picture; the rest (page, corners, rim) is repainted from the picture's own edge.
@@ -24,6 +25,12 @@ INNER_MARGIN, INNER_RADIUS = 62, 170
 
 NAVY = (23, 9, 76)
 YELLOW = (255, 212, 38)
+
+# Colors of the launcher mark, which the feature graphics are drawn from.
+BG = (0x2E, 0xC4, 0xB6)
+DOT = (0xFF, 0x5A, 0x36)
+DARK = (0x14, 0x3A, 0x44)
+SS = 4  # supersampling
 WHITE = (255, 255, 255)
 
 
@@ -57,59 +64,69 @@ def square(size):
     return extended(1024).resize((size, size), Image.LANCZOS)
 
 
-def font(size, weight="Bold"):
-    f = ImageFont.truetype(FONT, size)
-    f.set_variation_by_name(weight)
-    return f
+def mark(size, offset=(0, 0), view=108.0):
+    """The launcher mark on a transparent square of [size] px (viewport [view])."""
+    s = size * SS / view
+    img = Image.new("RGBA", (size * SS, size * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    w = 11 * s
+    pts = [(26, 42), (52, 42)]
+    pts += [(52 + 10 * math.cos(math.radians(a)), 52 + 10 * math.sin(math.radians(a))) for a in range(-90, 91, 3)]
+    pts += [(52, 62), (36, 62)]
+    # Stamp round discs along the path (a polyline joint leaves spikes on the curve).
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = max(1, int(math.hypot(x1 - x0, y1 - y0) * 4))
+        for k in range(n + 1):
+            x = (x0 + (x1 - x0) * k / n) * s
+            y = (y0 + (y1 - y0) * k / n) * s
+            d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=WHITE)
+    cx, cy, r = 77 * s, 48 * s, 9 * s
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=DOT)
+    return img
 
 
-def wrap(draw, text, f, room):
+def wrap(draw, text, font, room):
+    """Greedy word wrap of [text] to [room] px."""
     lines, cur = [], ""
     for word in text.split():
         trial = (cur + " " + word).strip()
-        if draw.textlength(trial, font=f) <= room or not cur:
+        if draw.textlength(trial, font=font) <= room or not cur:
             cur = trial
         else:
             lines.append(cur)
             cur = word
-    return lines + [cur]
+    lines.append(cur)
+    return lines
 
 
-def feature(path, title, sentences):
-    """Art on the left, title and tagline (one line or more per sentence) on the right."""
+def feature(path, title, tagline):
     w, h = 1024, 500
-    art_side = 540  # a little taller than the banner: the margin around the picture is cropped away
-    wide = extended(1024).resize((art_side, art_side), Image.LANCZOS)
-    # Background: plain navy with a soft glow behind the text.
-    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
-    glow = np.clip(1.0 - np.hypot((xs - 770) / 380.0, (ys - 250) / 330.0), 0.0, 1.0)[..., None]
-    back = np.array(NAVY, np.float32) + glow * np.array((22, 14, 62), np.float32)
-    img = Image.fromarray(back.astype(np.uint8))
-    ramp = np.ones((art_side, art_side), dtype=np.float32)
-    edge = np.linspace(0.0, 1.0, 110, dtype=np.float32)
-    ramp[:, -110:] *= edge[::-1]
-    ramp[:, :30] *= np.linspace(0.0, 1.0, 30, dtype=np.float32)
-    img.paste(wide, (0, (h - art_side) // 2), Image.fromarray((ramp * 255).astype(np.uint8)))
-
+    img = Image.new("RGBA", (w * SS, h * SS), BG + (255,))
+    # The mark only fills about 61% of the launcher viewport: draw it larger so the zigzag and the
+    # dot (viewport x 20..86, y 36..68) span ~480 px, centred in the left half.
+    view_w = 66.0
+    k = 430.0 / view_w
+    side = round(108 * k)
+    m = mark(side)
+    dx = round(250 - 53.0 * k)
+    dy = round(250 - 52.0 * k)
+    img.paste(m, (dx * SS, dy * SS), m)
+    img = img.resize((w, h), Image.LANCZOS).convert("RGB")
     d = ImageDraw.Draw(img)
-    left, right = 556, w - 40
+    left, right = 530, w - 36
     room = right - left
-    size = 92
-    while d.textlength(title, font=font(size, "ExtraBold")) > room:
-        size -= 2
-    big = font(size, "ExtraBold")
-    # Each sentence on one line, with a smaller tagline if need be.
-    tag = 36
-    while tag > 28 and any(d.textlength(t, font=font(tag, "SemiBold")) > room for t in sentences):
-        tag -= 1
-    small = font(tag, "SemiBold")
-    lines = [line for s in sentences for line in wrap(d, s, small, room)]
-    y = (h - (size + 30 + len(lines) * 48)) // 2
-    d.text((left, y), title, font=big, fill=YELLOW)
-    y += size + 30
+    big = ImageFont.truetype(FONT, 100)
+    while d.textlength(title, font=big) > room:
+        big = ImageFont.truetype(FONT, big.size - 2)
+    small = ImageFont.truetype(FONT, 38)
+    lines = wrap(d, tagline, small, room)
+    block = big.size + 24 + len(lines) * 50
+    y = (h - block) // 2 - 10
+    d.text((left, y), title, font=big, fill=WHITE)
+    y += big.size + 24
     for line in lines:
-        d.text((left + 2, y), line, font=small, fill=WHITE)
-        y += 48
+        d.text((left + 4, y), line, font=small, fill=DARK)
+        y += 50
     img.save(path)
 
 
@@ -143,15 +160,15 @@ def product_icon(path):
 
 def main():
     # The app exists in English and French only, so the other store languages keep the title "Light Games".
-    for code, title, sentences in (
-        ("en", "Light Games", ("15 tiny offline games.", "No ads.")),
-        ("fr", "Jeux Légers", ("15 mini-jeux hors ligne.", "Sans pub.")),
-        ("es", "Light Games", ("15 minijuegos sin conexión.", "Sin anuncios.")),
-        ("de", "Light Games", ("15 Mini-Spiele ohne Internet.", "Keine Werbung.")),
-        ("it", "Light Games", ("15 mini-giochi offline.", "Niente pubblicità.")),
-        ("pt-BR", "Light Games", ("15 minijogos offline.", "Sem anúncios.")),
+    for code, title, tagline in (
+        ("en", "Light Games", "16 tiny offline games. No ads."),
+        ("fr", "Jeux Légers", "16 mini-jeux hors ligne. Sans pub."),
+        ("es", "Light Games", "16 minijuegos sin conexión. Sin anuncios."),
+        ("de", "Light Games", "16 Mini-Spiele ohne Internet. Keine Werbung."),
+        ("it", "Light Games", "16 mini-giochi offline. Niente pubblicità."),
+        ("pt-BR", "Light Games", "16 minijogos offline. Sem anúncios."),
     ):
-        feature(os.path.join(PLAY, f"feature_1024x500_{code}.png"), title, sentences)
+        feature(os.path.join(PLAY, f"feature_1024x500_{code}.png"), title, tagline)
     product_icon(os.path.join(PLAY, "product_icon_unlock_all_512.png"))
     print("ok")
 
