@@ -1,0 +1,84 @@
+<fr-FR>
+Méli-mélo : deux nouveaux bonus (explosif et poisson), des super combos et un fond clair aux couleurs douces. Sudoku : notes nettoyées automatiquement et mêmes chiffres en vert. Icône allégée.
+</fr-FR>
+<ar>
+Mix-Up: مكافأتان جديدتان (المتفجرة والسمكة)، وتركيبات قوية، وخلفية فاتحة بألوان هادئة. سودوكو: تنظيف تلقائي للملاحظات وإبراز الأرقام المتشابهة بالأخضر. أيقونة أخف.
+</ar>
+<cs-CZ>
+Mix-Up: dva nové bonusy (výbušný a rybka), superkomba a světlé pozadí s jemnými barvami. Sudoku: poznámky se samy čistí a stejné číslice svítí zeleně. Lehčí ikona.
+</cs-CZ>
+<da-DK>
+Mix-Up: to nye bonusser (eksplosiv og fisk), superkombinationer og lys baggrund med bløde farver. Sudoku: noter ryddes automatisk, og ens tal vises i grønt. Enklere ikon.
+</da-DK>
+<de-DE>
+Mix-Up: zwei neue Boni (Sprengstein und Fisch), Superkombos und heller Hintergrund mit sanften Farben. Sudoku: Notizen räumen sich auf, gleiche Ziffern werden grün. Schlankeres Symbol.
+</de-DE>
+<es-419>
+Mix-Up: dos bonos nuevos (explosivo y pez), supercombos y un fondo claro de colores suaves. Sudoku: las notas se limpian solas y los números iguales se ven en verde. Ícono más ligero.
+</es-419>
+<es-ES>
+Mix-Up: dos bonus nuevos (explosivo y pez), supercombos y un fondo claro de colores suaves. Sudoku: las notas se limpian solas y los números iguales se ven en verde. Icono más ligero.
+</es-ES>
+<fi-FI>
+Mix-Up: kaksi uutta bonusta (räjähde ja kala), superyhdistelmät ja vaalea tausta pehmeillä väreillä. Sudoku: muistiinpanot siivoutuvat itse ja samat numerot näkyvät vihreinä. Kevyempi kuvake.
+</fi-FI>
+<hi-IN>
+Mix-Up: दो नए बोनस (विस्फोटक और मछली), सुपर कॉम्बो और हल्के रंगों वाली उजली पृष्ठभूमि. सुडोकू: नोट्स अपने आप साफ़ होते हैं और एक जैसे अंक हरे दिखते हैं. हल्का आइकन.
+</hi-IN>
+<hu-HU>
+Mix-Up: két új bónusz (robbanó és hal), szuperkombók és világos háttér lágy színekkel. Sudoku: a jegyzetek maguktól tisztulnak, az azonos számok zölden jelennek meg. Könnyebb ikon.
+</hu-HU>
+<id>
+Mix-Up: dua bonus baru (peledak dan ikan), kombo super, dan latar cerah berwarna lembut. Sudoku: catatan dibersihkan otomatis dan angka yang sama tampil hijau. Ikon lebih ringan.
+</id>
+<it-IT>
+Mix-Up: due nuovi bonus (esplosivo e pesce), supercombo e uno sfondo chiaro dai colori tenui. Sudoku: gli appunti si puliscono da soli e le cifre uguali diventano verdi. Icona più leggera.
+</it-IT>
+<iw-IL>
+Mix-Up: שני בונוסים חדשים (נפיץ ודג), שילובי-על ורקע בהיר בצבעים רכים. סודוקו: ההערות מתנקות לבד וספרות זהות מוצגות בירוק. סמל קל יותר.
+</iw-IL>
+<ja-JP>
+Mix-Up：新ボーナス（爆弾型と魚）と強力な組み合わせを追加し、明るく優しい色合いに。数独：不要なメモは自動で消え、同じ数字は緑で表示。アイコンも軽くなりました。
+</ja-JP>
+<ko-KR>
+Mix-Up: 새 보너스 2종(폭발, 물고기)과 슈퍼 콤보, 부드러운 색의 밝은 배경. 스도쿠: 필요 없는 메모가 자동으로 지워지고 같은 숫자는 초록색으로 표시됩니다. 가벼워진 아이콘.
+</ko-KR>
+<nl-NL>
+Mix-Up: twee nieuwe bonussen (explosief en vis), supercombo’s en een lichte achtergrond met zachte kleuren. Sudoku: notities ruimen zichzelf op en gelijke cijfers worden groen. Lichter pictogram.
+</nl-NL>
+<no-NO>
+Mix-Up: to nye bonuser (eksplosiv og fisk), superkombinasjoner og lys bakgrunn med myke farger. Sudoku: notater ryddes automatisk, og like tall vises i grønt. Enklere ikon.
+</no-NO>
+<pl-PL>
+Mix-Up: dwa nowe bonusy (wybuchowy i rybka), superkombinacje i jasne tło w łagodnych kolorach. Sudoku: notatki czyszczą się same, a takie same cyfry świecą na zielono. Lżejsza ikona.
+</pl-PL>
+<pt-BR>
+Mix-Up: dois novos bônus (explosivo e peixe), supercombos e um fundo claro com cores suaves. Sudoku: anotações limpas automaticamente e números iguais em verde. Ícone mais leve.
+</pt-BR>
+<ro>
+Mix-Up: două bonusuri noi (exploziv și pește), supercombinații și un fundal luminos în culori blânde. Sudoku: notițele se curăță singure, iar cifrele identice apar cu verde. Pictogramă mai simplă.
+</ro>
+<ru-RU>
+Mix-Up: два новых бонуса (взрывной и рыбка), суперкомбинации и светлый фон мягких цветов. Судоку: пометки очищаются сами, одинаковые цифры подсвечиваются зелёным. Облегчённый значок.
+</ru-RU>
+<sk>
+Mix-Up: dva nové bonusy (výbušný a rybka), superkombá a svetlé pozadie s jemnými farbami. Sudoku: poznámky sa čistia samy a rovnaké číslice svietia nazeleno. Ľahšia ikona.
+</sk>
+<sv-SE>
+Mix-Up: två nya bonusar (explosiv och fisk), superkombinationer och ljus bakgrund med mjuka färger. Sudoku: anteckningar rensas automatiskt och lika siffror visas i grönt. Enklare ikon.
+</sv-SE>
+<th>
+Mix-Up: โบนัสใหม่สองแบบ (ระเบิดและปลา) ซูเปอร์คอมโบ และพื้นหลังสว่างสีนุ่มนวล ซูโดกุ: ลบโน้ตที่ไม่ใช้ให้อัตโนมัติ และตัวเลขเดียวกันแสดงเป็นสีเขียว ไอคอนเบาลง
+</th>
+<tr-TR>
+Mix-Up: iki yeni bonus (patlayıcı ve balık), süper kombolar ve yumuşak renkli aydınlık arka plan. Sudoku: notlar kendiliğinden temizlenir, aynı rakamlar yeşil görünür. Daha sade simge.
+</tr-TR>
+<uk>
+Mix-Up: два нові бонуси (вибуховий і рибка), суперкомбінації та світле тло м’яких кольорів. Судоку: нотатки очищаються самі, однакові цифри підсвічуються зеленим. Легший значок.
+</uk>
+<vi>
+Mix-Up: hai phần thưởng mới (nổ và cá), siêu kết hợp và nền sáng màu dịu. Sudoku: ghi chú tự dọn và các số giống nhau hiện màu xanh lá. Biểu tượng gọn nhẹ hơn.
+</vi>
+<zh-CN>
+Mix-Up：新增两种道具（爆炸和小鱼）与超级组合，换上柔和配色的浅色背景。数独：笔记自动清理，相同数字以绿色高亮。图标更轻巧。
+</zh-CN>
