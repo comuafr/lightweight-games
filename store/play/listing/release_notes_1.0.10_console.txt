@@ -1,0 +1,84 @@
+<fr-FR>
+Pixel caché : grilles 5, 8 et 12 avec blocs de 4 × 4, un toucher remplit une case et un appui long pose une croix, licornes et arc-en-ciel à la victoire. Boutons de l’aide plus lisibles.
+</fr-FR>
+<ar>
+Pixel caché: شبكات 5 و8 و12 مع كتل 4 × 4، اللمس يملأ الخانة والضغط المطوّل يضع علامة ×، وحيدات القرن وقوس قزح عند الفوز. أزرار المساعدة أوضح.
+</ar>
+<cs-CZ>
+Pixel caché: mřížky 5, 8 a 12 s bloky 4 × 4, klepnutím se políčko vyplní a dlouhým stiskem vloží křížek, při výhře jednorožci a duha. Tlačítka nápovědy jsou čitelnější.
+</cs-CZ>
+<da-DK>
+Pixel caché: gitter på 5, 8 og 12 med blokke på 4 × 4, et tryk udfylder en rude, et langt tryk sætter et kryds, enhjørninger og regnbue ved sejr. Hjælp-knapperne er tydeligere.
+</da-DK>
+<de-DE>
+Pixel caché: Raster mit 5, 8 und 12 Feldern und 4 × 4-Blöcken, ein Tippen füllt ein Feld, langes Drücken setzt ein Kreuz, Einhörner und Regenbogen beim Sieg. Hilfe-Schaltflächen besser lesbar.
+</de-DE>
+<es-419>
+Pixel caché: cuadrículas de 5, 8 y 12 con bloques de 4 × 4, un toque rellena una casilla y una pulsación larga pone una cruz, unicornios y arcoíris al ganar. Botones de ayuda más legibles.
+</es-419>
+<es-ES>
+Pixel caché: cuadrículas de 5, 8 y 12 con bloques de 4 × 4, un toque rellena una casilla y una pulsación larga pone una cruz, unicornios y arcoíris al ganar. Botones de ayuda más legibles.
+</es-ES>
+<fi-FI>
+Pixel caché: 5, 8 ja 12 ruudun ruudukot, joissa 4 × 4 -lohkot, napautus täyttää ruudun, pitkä painallus asettaa ristin, yksisarvisia ja sateenkaari voitosta. Ohjepainikkeet selkeämmät.
+</fi-FI>
+<hi-IN>
+Pixel caché: 5, 8 और 12 के ग्रिड, 4 × 4 ब्लॉक के साथ। टैप से खाना भरता है, लंबे दबाव से क्रॉस लगता है, जीतने पर यूनिकॉर्न और इंद्रधनुष। सहायता बटन ज़्यादा साफ़।
+</hi-IN>
+<hu-HU>
+Pixel caché: 5, 8 és 12-es rácsok 4 × 4-es blokkokkal, koppintás kitölt egy mezőt, hosszú nyomás keresztet tesz, győzelemkor unikornisok és szivárvány. A súgó gombjai jobban láthatók.
+</hu-HU>
+<id>
+Pixel caché: kisi 5, 8, dan 12 dengan blok 4 × 4, ketuk untuk mengisi petak, tekan lama untuk tanda silang, unicorn dan pelangi saat menang. Tombol bantuan lebih jelas.
+</id>
+<it-IT>
+Pixel caché: griglie da 5, 8 e 12 con blocchi 4 × 4, un tocco riempie una casella e una pressione lunga mette una croce, unicorni e arcobaleno quando vinci. Pulsanti dell’aiuto più leggibili.
+</it-IT>
+<iw-IL>
+Pixel caché: לוחות של 5, 8 ו-12 עם בלוקים של 4 × 4, הקשה ממלאת משבצת, לחיצה ארוכה שמה צלב, חדי קרן וקשת בניצחון. כפתורי העזרה ברורים יותר.
+</iw-IL>
+<ja-JP>
+Pixel caché：5・8・12マスの盤面に4×4のブロックを追加。タップでマスを塗り、長押しでバツ印を付けられます。クリアすると一角獣と虹が現れます。ヘルプのボタンも見やすくなりました。
+</ja-JP>
+<ko-KR>
+Pixel caché: 5, 8, 12칸 격자에 4 × 4 블록을 추가했습니다. 탭하면 칸이 채워지고, 길게 누르면 X 표시가 됩니다. 이기면 유니콘과 무지개가 나타납니다. 도움말 버튼이 더 잘 보입니다.
+</ko-KR>
+<nl-NL>
+Pixel caché: roosters van 5, 8 en 12 met blokken van 4 × 4, tikken vult een vakje, lang drukken zet een kruis, eenhoorns en regenboog bij winst. Hulpknoppen beter zichtbaar.
+</nl-NL>
+<no-NO>
+Pixel caché: rutenett på 5, 8 og 12 med blokker på 4 × 4, et trykk fyller en rute, et langt trykk setter et kryss, enhjørninger og regnbue når du vinner. Hjelpeknappene er tydeligere.
+</no-NO>
+<pl-PL>
+Pixel caché: siatki 5, 8 i 12 z blokami 4 × 4, dotknięcie wypełnia pole, przytrzymanie stawia krzyżyk, jednorożce i tęcza po wygranej. Przyciski pomocy są czytelniejsze.
+</pl-PL>
+<pt-BR>
+Pixel caché: grades de 5, 8 e 12 com blocos de 4 × 4, um toque preenche uma casa e um toque longo põe uma cruz, unicórnios e arco-íris na vitória. Botões de ajuda mais legíveis.
+</pt-BR>
+<ro>
+Pixel caché: grile de 5, 8 și 12 cu blocuri de 4 × 4, o atingere umple o căsuță, o apăsare lungă pune o cruce, unicorni și curcubeu la victorie. Butoanele de ajutor sunt mai vizibile.
+</ro>
+<ru-RU>
+Pixel caché: сетки 5, 8 и 12 с блоками 4 × 4, касание заполняет клетку, долгое нажатие ставит крестик, единороги и радуга при победе. Кнопки справки стали заметнее.
+</ru-RU>
+<sk>
+Pixel caché: mriežky 5, 8 a 12 s blokmi 4 × 4, klepnutím sa políčko vyplní a dlhým stlačením vloží krížik, pri výhre jednorožce a dúha. Tlačidlá nápovedy sú čitateľnejšie.
+</sk>
+<sv-SE>
+Pixel caché: rutnät på 5, 8 och 12 med block på 4 × 4, en knapptryckning fyller en ruta, ett långt tryck sätter ett kryss, enhörningar och regnbåge vid seger. Hjälpknapparna är tydligare.
+</sv-SE>
+<th>
+Pixel caché: ตาราง 5, 8 และ 12 ช่องพร้อมบล็อก 4 × 4 แตะเพื่อเติมช่อง กดค้างเพื่อใส่กากบาท เมื่อชนะจะมียูนิคอร์นและสายรุ้ง ปุ่มช่วยเหลือชัดขึ้น
+</th>
+<tr-TR>
+Pixel caché: 5, 8 ve 12 kareli ızgaralar, 4 × 4 bloklarla. Dokunmak kareyi doldurur, uzun basmak çarpı koyar, kazanınca tek boynuzlu atlar ve gökkuşağı. Yardım düğmeleri daha net.
+</tr-TR>
+<uk>
+Pixel caché: сітки 5, 8 і 12 з блоками 4 × 4, дотик заповнює клітинку, довге натискання ставить хрестик, єдинороги та веселка при перемозі. Кнопки довідки помітніші.
+</uk>
+<vi>
+Pixel caché: lưới 5, 8 và 12 ô có khối 4 × 4, chạm để tô ô, nhấn giữ để đặt dấu X, kỳ lân và cầu vồng khi thắng. Nút trợ giúp rõ hơn.
+</vi>
+<zh-CN>
+Pixel caché：新增5、8、12格的网格，并加入4×4分块。点击填充格子，长按打叉；获胜时出现独角兽和彩虹。帮助按钮更清晰。
+</zh-CN>

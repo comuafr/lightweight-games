@@ -1,0 +1,1 @@
+Pixel caché: cuadrículas de 5, 8 y 12 con bloques de 4 × 4, un toque rellena una casilla y una pulsación larga pone una cruz, unicornios y arcoíris al ganar. Botones de ayuda más legibles.

@@ -1,0 +1,1 @@
+Pixel Reveal: grids of 5, 8 and 12 with 4 x 4 blocks, a tap fills a square and a long press puts a cross, unicorns and a rainbow when you win. Clearer help buttons.

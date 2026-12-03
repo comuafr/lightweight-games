@@ -1,0 +1,1 @@
+Pixel caché: Raster mit 5, 8 und 12 Feldern und 4 × 4-Blöcken, ein Tippen füllt ein Feld, langes Drücken setzt ein Kreuz, Einhörner und Regenbogen beim Sieg. Hilfe-Schaltflächen besser lesbar.
