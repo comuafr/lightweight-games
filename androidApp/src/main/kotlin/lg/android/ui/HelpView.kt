@@ -50,6 +50,7 @@ internal class HelpView(
             Button(context).apply {
                 text = context.getString(R.string.help_got_it)
                 minimumHeight = dp(56)
+                Palette.styleAsGameButton(this)
                 setOnClickListener { onDismiss() }
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {

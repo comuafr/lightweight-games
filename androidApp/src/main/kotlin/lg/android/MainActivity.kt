@@ -106,6 +106,7 @@ class MainActivity : Activity() {
             contentDescription = getString(R.string.settings)
             minWidth = dp(48)
             minimumHeight = dp(48)
+            lg.android.ui.Palette.styleAsGameButton(this)
             setOnClickListener { SettingsDialog.show(this@MainActivity) }
         }
         header.addView(title)

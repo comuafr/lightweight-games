@@ -61,6 +61,7 @@ class SplashActivity : Activity() {
                 text = getString(R.string.splash_play)
                 minimumHeight = dp(52)
                 minimumWidth = dp(160)
+                lg.android.ui.Palette.styleAsGameButton(this)
                 setOnClickListener { openCatalogue() }
             },
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {

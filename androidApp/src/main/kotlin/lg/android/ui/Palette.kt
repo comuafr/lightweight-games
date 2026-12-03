@@ -2,6 +2,8 @@ package lg.android.ui
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.drawable.GradientDrawable
+import android.widget.Button
 import lg.core.scene.Palette as CorePalette
 
 /**
@@ -125,6 +127,21 @@ internal object Palette {
     init {
         check(LIGHT.size == CorePalette.COUNT) { "LIGHT palette size mismatch" }
         check(DARK.size == CorePalette.COUNT) { "DARK palette size mismatch" }
+    }
+
+    /**
+     * Gives a plain [Button] the look of the game's own buttons: the accent color, with the page's background color as
+     * its text. Without it, the button takes the system's default colors, which can be white on a light page.
+     */
+    fun styleAsGameButton(button: Button) {
+        val colors = colorsFor(button.context)
+        val density = button.resources.displayMetrics.density
+        button.background = GradientDrawable().apply {
+            setColor(colors[CorePalette.ACCENT])
+            cornerRadius = 12f * density
+        }
+        button.setTextColor(colors[CorePalette.BG])
+        button.isAllCaps = false
     }
 
     /** Returns the color table matching the current light/dark configuration. Never allocates. */
