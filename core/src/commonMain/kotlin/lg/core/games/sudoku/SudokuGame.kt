@@ -10,8 +10,8 @@ import lg.core.input.Gesture
 import lg.core.input.GestureKind
 import lg.core.input.PointerPhase
 import lg.core.scene.Align
+import lg.core.scene.Celebration
 import lg.core.scene.Palette
-import lg.core.scene.PixelArt
 import lg.core.scene.ArcadeIcons
 import lg.core.scene.Scene
 import lg.core.scene.SoundId
@@ -20,8 +20,6 @@ import lg.core.util.KvCodec
 import lg.core.util.Layout
 import lg.core.util.Rect
 import lg.core.util.Rng
-import kotlin.math.abs
-import kotlin.math.sin
 
 /**
  * 9x9 Sudoku with a difficulty choice drawn by the game itself.
@@ -69,7 +67,7 @@ public class SudokuGame : Game {
 
     /** Frames run only for the celebration of a win. */
     override val wantsFrames: Boolean
-        get() = won && partyMs < PARTY_MS
+        get() = won && partyMs < Celebration.PARTY_MS
 
     override val ownsEndScreen: Boolean get() = true
 
@@ -418,43 +416,12 @@ public class SudokuGame : Game {
 
     /**
      * A win: the solved grid fades back, a rainbow rises over it, unicorns come in and hop, sparkles twinkle. After
-     * [PARTY_MS] everything holds still.
+     * [Celebration.PARTY_MS] everything holds still.
      */
     private fun renderParty(scene: Scene) {
         scene.rect(boardRect.x, boardRect.y, boardRect.w, boardRect.h, Palette.BG, alpha = 0.7f)
-        val rise = (partyMs / RAINBOW_RISE_MS.toFloat()).coerceIn(0f, 1f)
-        val cx = viewWidth / 2f
-        val baseY = boardRect.y + boardRect.h * 0.68f
-        // Concentric half discs, the last one in the background color, leave six bands.
-        val outer = boardRect.w * 0.48f * rise
-        if (outer > 1f) {
-            for (k in RAINBOW.indices) scene.arc(cx, baseY, outer * (1f - k * BAND_SHARE), 180f, 180f, RAINBOW[k])
-            scene.arc(cx, baseY, outer * (1f - RAINBOW.size * BAND_SHARE), 180f, 180f, Palette.BG)
-        }
-        val t = partyMs / 1000f
-        for (k in 0 until SPARKLES) {
-            // Fixed places, each twinkling at its own moment.
-            val x = boardRect.x + boardRect.w * ((k * 0.618f + 0.07f) % 1f)
-            val y = boardRect.y + boardRect.h * ((k * 0.381f + 0.03f) % 1f)
-            val glow = 0.5f + 0.5f * sin(t * 5f + k * 1.7f)
-            val color = RAINBOW[k % RAINBOW.size]
-            val r = 2f + 6f * glow
-            scene.line(x - r, y, x + r, y, color, width = 2f, alpha = glow)
-            scene.line(x, y - r, x, y + r, color, width = 2f, alpha = glow)
-        }
-        val arrive = (partyMs / UNICORN_ARRIVE_MS.toFloat()).coerceIn(0f, 1f)
-        val settle = 1f - (partyMs / PARTY_MS.toFloat()).coerceIn(0f, 1f)
-        val hop = abs(sin(t * 4f)) * 18f * settle
-        renderUnicorn(scene, -UNICORN_PT + arrive * (UNICORN_PT + 14f), baseY - UNICORN_PT * 0.3f - hop, UNICORN_RIGHT)
-        val other = abs(sin(t * 4f + 1.6f)) * 18f * settle
-        renderUnicorn(scene, viewWidth - arrive * (UNICORN_PT + 14f), baseY - UNICORN_PT * 0.3f - other, UNICORN_LEFT)
-        scene.text(cx, numpadY() + END_TITLE_Y_PT, StringKey.WIN_TITLE, Palette.ACCENT, END_TITLE_PT, Align.CENTER)
-    }
-
-    private fun renderUnicorn(scene: Scene, x: Float, y: Float, sprite: Array<String>) {
-        val mark = scene.count
-        PixelArt.draw(scene, UNICORN_PT, sprite)
-        scene.transformFrom(mark, 1f, x, y)
+        Celebration.draw(scene, boardRect.x, boardRect.y, boardRect.w, boardRect.h, viewWidth, partyMs, UNICORN_PT)
+        scene.text(viewWidth / 2f, numpadY() + END_TITLE_Y_PT, StringKey.WIN_TITLE, Palette.ACCENT, END_TITLE_PT, Align.CENTER)
     }
 
     private fun renderChooser(scene: Scene) {
@@ -709,38 +676,7 @@ public class SudokuGame : Game {
         // End screens. The session's button sits at 472..536 of the 560 pt zone, below this title.
         private const val END_TITLE_Y_PT: Float = 24f
         private const val END_TITLE_PT: Float = 30f
-        private const val PARTY_MS: Int = 8000
-        private const val RAINBOW_RISE_MS: Int = 900
-        private const val UNICORN_ARRIVE_MS: Int = 1200
         private const val UNICORN_PT: Float = 112f
-        private const val BAND_SHARE: Float = 0.09f
-        private const val SPARKLES: Int = 18
-        private val RAINBOW = intArrayOf(
-            Palette.NEON_RED, Palette.NEON_ORANGE, Palette.NEON_YELLOW,
-            Palette.NEON_GREEN, Palette.NEON_CYAN, Palette.NEON_PURPLE,
-        )
-
-        /** A unicorn looking right: golden horn, pink mane and tail. */
-        private val UNICORN_RIGHT: Array<String> = arrayOf(
-            "..............y.",
-            ".............y..",
-            "............y...",
-            "..........pww...",
-            ".........ppwwww.",
-            "........ppwwdww.",
-            ".......ppwwwwwww",
-            "......ppwww.wwww",
-            "..wwwwpwwww.....",
-            "pwwwwwwwwww.....",
-            "ppwwwwwwwww.....",
-            "pp.wwwwwwww.....",
-            "p..ww....ww.....",
-            "p..w.w...w.w....",
-            "...w..w..w..w...",
-            "...uu.uu.uu.uu..",
-        )
-
-        private val UNICORN_LEFT: Array<String> = Array(UNICORN_RIGHT.size) { UNICORN_RIGHT[it].reversed() }
         private const val BLOCK_TINT_ALPHA: Float = 0.16f
         private const val SAME_DIGIT_ALPHA: Float = 0.55f
         private const val TINTED_LINE_ALPHA: Float = 0.6f

@@ -21,8 +21,8 @@ public object NonogramGenerator {
 
     public enum class Difficulty(public val size: Int) {
         EASY(5),
-        MEDIUM(10),
-        HARD(15),
+        MEDIUM(8),
+        HARD(12),
     }
 
     private const val DENSITY: Float = 0.55f

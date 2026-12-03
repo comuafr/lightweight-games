@@ -1,6 +1,8 @@
 package lg.core.games.nonogram
 
 import lg.core.GameStatus
+import lg.core.games.nonogram.NonogramGame.Companion.STATE_BLANK
+import lg.core.games.nonogram.NonogramGame.Companion.STATE_CROSSED
 import lg.core.games.nonogram.NonogramGame.Companion.STATE_FILLED
 import lg.core.util.Rng
 import kotlin.test.Test
@@ -94,7 +96,7 @@ public class NonogramRulesTest {
                 NonogramGenerator.generate(Rng(seed.toLong()), NonogramGenerator.Difficulty.HARD)
             }
         }
-        assertTrue(elapsed.inWholeMilliseconds < 7500, "5 HARD (15x15) generations took ${elapsed.inWholeMilliseconds}ms")
+        assertTrue(elapsed.inWholeMilliseconds < 7500, "5 HARD (12x12) generations took ${elapsed.inWholeMilliseconds}ms")
     }
 
     @Test
@@ -113,8 +115,7 @@ public class NonogramRulesTest {
     public fun tappingPaintsACellFilled(): Unit {
         val game = newGame()
         game.debugStartWithDifficulty(NonogramGenerator.Difficulty.EASY)
-        game.debugPaintDown(0)
-        game.debugPaintUp()
+        game.debugTap(0)
         assertEquals(NonogramGame.STATE_FILLED, game.debugCellState(0))
     }
 
@@ -122,24 +123,9 @@ public class NonogramRulesTest {
     public fun tappingAgainClearsTheCell(): Unit {
         val game = newGame()
         game.debugStartWithDifficulty(NonogramGenerator.Difficulty.EASY)
-        game.debugPaintDown(0)
-        game.debugPaintUp()
-        game.debugPaintDown(0)
-        game.debugPaintUp()
+        game.debugTap(0)
+        game.debugTap(0)
         assertEquals(NonogramGame.STATE_BLANK, game.debugCellState(0))
-    }
-
-    @Test
-    public fun dragPaintsTheSameValueAcrossCells(): Unit {
-        val game = newGame()
-        game.debugStartWithDifficulty(NonogramGenerator.Difficulty.EASY)
-        game.debugPaintDown(0) // cell 0 was blank -> paints FILLED
-        game.debugPaintMove(1)
-        game.debugPaintMove(2)
-        game.debugPaintUp()
-        assertEquals(NonogramGame.STATE_FILLED, game.debugCellState(0))
-        assertEquals(NonogramGame.STATE_FILLED, game.debugCellState(1))
-        assertEquals(NonogramGame.STATE_FILLED, game.debugCellState(2))
     }
 
     @Test
@@ -159,12 +145,11 @@ public class NonogramRulesTest {
         val size = game.debugSize()
         for (i in 0 until size * size) {
             if (game.debugPicture(i)) {
-                game.debugPaintDown(i)
-                game.debugPaintUp()
+                game.debugTap(i)
             }
         }
         assertTrue(game.status is GameStatus.Over)
-        assertEquals(0, (game.status as GameStatus.Over).winner)
+        assertEquals(GameStatus.SOLO_WIN, (game.status as GameStatus.Over).winner)
     }
 
     @Test
@@ -174,8 +159,7 @@ public class NonogramRulesTest {
         val size = game.debugSize()
         for (i in 0 until size * size) {
             if (game.debugPicture(i)) {
-                game.debugPaintDown(i)
-                game.debugPaintUp()
+                game.debugTap(i)
             } else {
                 game.debugToggleCross(i)
             }
@@ -198,8 +182,7 @@ public class NonogramRulesTest {
     public fun snapshotRestoreRoundTripsMidGame(): Unit {
         val game = newGame(seed = 10L)
         game.debugStartWithDifficulty(NonogramGenerator.Difficulty.MEDIUM)
-        game.debugPaintDown(0)
-        game.debugPaintUp()
+        game.debugTap(0)
         game.debugToggleCross(1)
 
         val data = game.snapshot()
@@ -245,5 +228,78 @@ public class NonogramRulesTest {
         game.debugSetState(first, STATE_FILLED)
         game.render(scene)
         assertFalse(game.debugRowSatisfied(0, 0), "a run of ${first + 1} does not match $first")
+    }
+
+    private fun tapAt(game: NonogramGame, idx: Int): lg.core.input.Gesture =
+        lg.core.input.Gesture().also {
+            it.kind = lg.core.input.GestureKind.TAP
+            it.x = game.debugCellCenterX(idx)
+            it.y = game.debugCellCenterY(idx)
+        }
+
+    @Test
+    public fun aLongPressCrossesWithoutFillingFirst() {
+        val game = newGame()
+        game.debugStartWithDifficulty(NonogramGenerator.Difficulty.EASY)
+        game.resize(360f, 640f)
+        val blank = (0 until 25).first { game.debugCellState(it) == STATE_BLANK }
+        val press = lg.core.input.Gesture().also {
+            it.kind = lg.core.input.GestureKind.LONG_PRESS
+            it.x = game.debugCellCenterX(blank)
+            it.y = game.debugCellCenterY(blank)
+        }
+        game.onGesture(press)
+        assertEquals(STATE_CROSSED, game.debugCellState(blank))
+        // A tap on a crossed cell fills it.
+        game.onGesture(tapAt(game, blank))
+        assertEquals(STATE_FILLED, game.debugCellState(blank))
+    }
+
+    @Test
+    public fun aDragPaintsNothingButATapFills(): Unit {
+        val game = newGame()
+        game.debugStartWithDifficulty(NonogramGenerator.Difficulty.EASY)
+        game.resize(360f, 640f)
+        // A tap on one cell fills it.
+        val cells = (0 until 25).filter { game.debugCellState(it) == STATE_BLANK }
+        val tapped = cells[0]
+        val other = cells[1]
+        game.onGesture(tapAt(game, tapped))
+        assertEquals(STATE_FILLED, game.debugCellState(tapped))
+        // Dragging from a blank cell over another blank one leaves it blank.
+        game.onPointer(1, lg.core.input.PointerPhase.DOWN, game.debugCellCenterX(other), game.debugCellCenterY(other))
+        game.onPointer(1, lg.core.input.PointerPhase.MOVE, game.debugCellCenterX(other) + 60f, game.debugCellCenterY(other))
+        game.onPointer(1, lg.core.input.PointerPhase.UP, game.debugCellCenterX(other) + 60f, game.debugCellCenterY(other))
+        val dragged = (0 until 25).filter { it != tapped && it != other }.map { game.debugCellState(it) }
+        assertTrue(dragged.all { it == STATE_BLANK }, "a drag fills nothing")
+        assertEquals(STATE_BLANK, game.debugCellState(other))
+    }
+
+    @Test
+    public fun aWinIsCelebratedWithItsOwnEndScreenThenHoldsStill(): Unit {
+        val game = newGame()
+        game.debugStartWithDifficulty(NonogramGenerator.Difficulty.EASY)
+        game.resize(360f, 640f)
+        // Fill exactly the picture.
+        for (i in 0 until 25) game.debugSetState(i, if (game.debugPicture(i)) STATE_FILLED else STATE_BLANK)
+        game.debugTap(0)
+        game.debugTap(0)
+        // The win is reached by the last tap: the game owns its end screen and celebrates for a while.
+        assertTrue(game.ownsEndScreen)
+        assertEquals(lg.core.GameStatus.SOLO_WIN, (game.status as lg.core.GameStatus.Over).winner)
+        assertTrue(game.wantsFrames)
+        val scene = lg.core.scene.Scene()
+        var sounds = 0
+        var frames = 0
+        while (game.wantsFrames) {
+            assertTrue(game.update(50))
+            scene.clear()
+            game.render(scene)
+            assertEquals(0, scene.dropped)
+            if (scene.soundMask and lg.core.scene.SoundId.WIN.bit != 0) sounds++
+            assertTrue(frames++ < 1000)
+        }
+        assertEquals(1, sounds, "the win sound plays once")
+        assertFalse(game.update(50))
     }
 }

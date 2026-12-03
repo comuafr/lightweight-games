@@ -10,6 +10,7 @@ import lg.core.input.Gesture
 import lg.core.input.GestureKind
 import lg.core.input.PointerPhase
 import lg.core.scene.Align
+import lg.core.scene.Celebration
 import lg.core.scene.Palette
 import lg.core.scene.ArcadeIcons
 import lg.core.scene.Scene
@@ -20,7 +21,7 @@ import lg.core.util.Rng
 
 /**
  * Nonogram (picture logic puzzle): fill cells matching hidden row/column
- * clues. Sizes are 5x5 (EASY), 10x10 (MEDIUM) or 15x15 (HARD), chosen via
+ * clues. Sizes are 5x5 (EASY), 8x8 (MEDIUM) or 12x12 (HARD), chosen via
  * the same in-game "choosing" screen pattern as `SudokuGame` (see its KDoc)
  * since `GameSession` only calls [reset] once, on start.
  *
@@ -34,11 +35,8 @@ import lg.core.util.Rng
  *
  * ### Input
  *
- * Fill-toggling (including "paint the same state while dragging across
- * cells") is handled entirely via raw [onPointer]: `DOWN` on a cell decides
- * the value for this whole drag (the opposite of that cell's current filled
- * state, exactly like a plain tap when there's no movement), and every
- * `MOVE` into a *new* cell paints that same value. [onGesture] is only used
+ * Fill-toggling is a tap: raw [onPointer] `DOWN` on a cell toggles it between
+ * filled and blank. A drag over other cells paints nothing. [onGesture] is only used
  * for `LONG_PRESS`, which force-sets a cell to [STATE_CROSSED] (or clears
  * it back to blank if already crossed) — this can override whatever the
  * initial `DOWN` painted for that cell, which is fine: a long press is a
@@ -56,7 +54,6 @@ public class NonogramGame : Game {
     override var score: Int = 0
         private set
 
-    override val wantsFrames: Boolean = false
 
     private var viewWidth: Float = 0f
     private var viewHeight: Float = 0f
@@ -84,12 +81,15 @@ public class NonogramGame : Game {
     private val runUsed = BooleanArray(MAX_SIZE)
 
     private var paintValue: Int = -1
-    private var paintPointerId: Int = NO_POINTER
     private var lastPaintedIdx: Int = -1
 
     // Events from the most recent action, read (not mutated) by render().
     private var paintedThisMove: Boolean = false
     private var wonThisMove: Boolean = false
+    private var winSoundPending: Boolean = false
+
+    /** Time into the celebration of a win. */
+    private var partyMs: Int = 0
 
     override fun reset(seed: Long, players: Int) {
         rng = Rng(seed)
@@ -100,8 +100,9 @@ public class NonogramGame : Game {
         rowClueCount.fill(0)
         colClueCount.fill(0)
         paintValue = -1
-        paintPointerId = NO_POINTER
         lastPaintedIdx = -1
+        partyMs = 0
+        winSoundPending = false
         score = 0
         paintedThisMove = false
         wonThisMove = false
@@ -116,7 +117,8 @@ public class NonogramGame : Game {
 
     private fun layoutGrid() {
         if (size <= 0) return
-        val side = minOf(viewWidth, (viewHeight - HUD_TOP_PT).coerceAtLeast(0f))
+        // A margin on each side: the grid must not touch the frame of the play zone (its last column was cut).
+        val side = minOf(viewWidth - 2f * SIDE_MARGIN_PT, viewHeight - HUD_TOP_PT - SIDE_MARGIN_PT).coerceAtLeast(0f)
         clueMargin = side * CLUE_MARGIN_FRACTION
         val gridSide = (side - clueMargin).coerceAtLeast(1f)
         cellSize = gridSide / size
@@ -125,29 +127,17 @@ public class NonogramGame : Game {
         gridOriginY = HUD_TOP_PT + clueMargin
     }
 
+    // Taps and long presses come from onGesture: the raw pointer events paint nothing, so that a drag fills nothing
+    // and a long press shows a cross without first filling the cell (which would make a clue bold for a moment).
     override fun onPointer(id: Int, phase: PointerPhase, x: Float, y: Float) {
-        if (status != GameStatus.Running || choosing) return
-        val cellIdx = cellAt(x, y)
-        when (phase) {
-            PointerPhase.DOWN -> {
-                if (cellIdx == null) return
-                paintPointerId = id
-                lastPaintedIdx = -1
-                paintValue = if (cellState[cellIdx] == STATE_FILLED) STATE_BLANK else STATE_FILLED
-                applyPaint(cellIdx)
-            }
-            PointerPhase.MOVE -> {
-                if (id != paintPointerId || cellIdx == null) return
-                applyPaint(cellIdx)
-            }
-            PointerPhase.UP, PointerPhase.CANCEL -> {
-                if (id == paintPointerId) {
-                    paintPointerId = NO_POINTER
-                    paintValue = -1
-                    lastPaintedIdx = -1
-                }
-            }
-        }
+    }
+
+    /** A tap fills a blank or crossed cell, or clears a filled one. */
+    private fun tap(cellIdx: Int) {
+        paintValue = if (cellState[cellIdx] == STATE_FILLED) STATE_BLANK else STATE_FILLED
+        lastPaintedIdx = -1
+        applyPaint(cellIdx)
+        paintValue = -1
     }
 
     private fun applyPaint(cellIdx: Int) {
@@ -172,9 +162,12 @@ public class NonogramGame : Game {
             return
         }
 
-        if (gesture.kind != GestureKind.LONG_PRESS) return
         val cellIdx = cellAt(gesture.x, gesture.y) ?: return
-        toggleCross(cellIdx)
+        when (gesture.kind) {
+            GestureKind.TAP -> tap(cellIdx)
+            GestureKind.LONG_PRESS -> toggleCross(cellIdx)
+            else -> Unit
+        }
     }
 
     private fun toggleCross(cellIdx: Int) {
@@ -187,7 +180,12 @@ public class NonogramGame : Game {
     override fun update(dtMs: Int): Boolean {
         paintedThisMove = false
         wonThisMove = false
-        return false
+        if (!wantsFrames) return false
+        // The winning sound belongs to a frame of its own, so a redraw of the last tap cannot repeat it.
+        wonThisMove = winSoundPending
+        winSoundPending = false
+        partyMs += dtMs
+        return true
     }
 
     private fun startWithDifficulty(d: NonogramGenerator.Difficulty) {
@@ -226,9 +224,19 @@ public class NonogramGame : Game {
 
     private fun checkWin() {
         if (!isSolved()) return
-        status = GameStatus.Over(0)
-        wonThisMove = true
+        status = GameStatus.Over(GameStatus.SOLO_WIN)
+        winSoundPending = true
+        partyMs = 0
     }
+
+    private val won: Boolean get() = (status as? GameStatus.Over)?.winner == GameStatus.SOLO_WIN
+
+    /** Frames run only for the celebration of a win. */
+    override val wantsFrames: Boolean
+        get() = won && partyMs < Celebration.PARTY_MS
+
+    /** The game draws its own end screen: the picture stays in view, with the celebration over the grid. */
+    override val ownsEndScreen: Boolean get() = true
 
     // --- Hit testing --------------------------------------------------------
 
@@ -267,6 +275,8 @@ public class NonogramGame : Game {
     internal fun debugSetState(idx: Int, state: Int) {
         cellState[idx] = state
     }
+    internal fun debugCellCenterX(idx: Int): Float = gridOriginX + (idx % size + 0.5f) * cellSize
+    internal fun debugCellCenterY(idx: Int): Float = gridOriginY + (idx / size + 0.5f) * cellSize
     internal fun debugRowSatisfied(row: Int, k: Int): Boolean = rowSatisfied[row * MAX_CLUES + k]
     internal fun debugColSatisfied(col: Int, k: Int): Boolean = colSatisfied[col * MAX_CLUES + k]
     internal fun debugRowClueCount(row: Int): Int = rowClueCount[row]
@@ -275,20 +285,7 @@ public class NonogramGame : Game {
     internal fun debugColClue(col: Int, k: Int): Int = colClues[col * MAX_CLUES + k]
     internal fun debugRngState(): Long = rng.state
     internal fun debugToggleCross(idx: Int): Unit = toggleCross(idx)
-    internal fun debugPaintDown(idx: Int) {
-        paintPointerId = 0
-        lastPaintedIdx = -1
-        paintValue = if (cellState[idx] == STATE_FILLED) STATE_BLANK else STATE_FILLED
-        applyPaint(idx)
-    }
-    internal fun debugPaintMove(idx: Int) {
-        if (paintPointerId == 0) applyPaint(idx)
-    }
-    internal fun debugPaintUp() {
-        paintPointerId = NO_POINTER
-        paintValue = -1
-        lastPaintedIdx = -1
-    }
+    internal fun debugTap(idx: Int) = tap(idx)
 
     // --- Rendering ------------------------------------------------------------
 
@@ -299,6 +296,7 @@ public class NonogramGame : Game {
             renderChooser(scene)
         } else {
             renderPuzzle(scene)
+            if (won) renderCelebration(scene)
         }
 
         if (paintedThisMove) scene.sound(SoundId.TICK)
@@ -316,6 +314,13 @@ public class NonogramGame : Game {
             scene.rect(buttonX(), by, buttonW(), BUTTON_HEIGHT_PT, Palette.ACCENT, radius = 12f)
             scene.text(viewWidth / 2f, by + BUTTON_HEIGHT_PT / 2f, labels[i], Palette.BG, 20f, Align.CENTER)
         }
+    }
+
+    private fun renderCelebration(scene: Scene) {
+        val gridSide = size * cellSize
+        Celebration.draw(scene, gridOriginX, gridOriginY, gridSide, gridSide, viewWidth, partyMs, gridSide * 0.4f)
+        val titleY = gridOriginY + gridSide + END_TITLE_GAP_PT
+        scene.text(viewWidth / 2f, titleY, StringKey.WIN_TITLE, Palette.ACCENT, END_TITLE_PT, Align.CENTER)
     }
 
     private fun renderPuzzle(scene: Scene) {
@@ -340,7 +345,8 @@ public class NonogramGame : Game {
         }
 
         for (i in 0..size) {
-            val w = if (size >= 10 && i % 5 == 0) 2f else 1f
+            // Blocks of 4 x 4 are marked by thicker lines, on the medium (8) and hard (12) grids only.
+            val w = if (size >= 8 && i % 4 == 0) 2f else 1f
             val gx = gridOriginX + i * cellSize
             scene.line(gx, gridOriginY, gx, gridOriginY + gridSide, Palette.GRID, width = w)
             val gy = gridOriginY + i * cellSize
@@ -487,7 +493,6 @@ public class NonogramGame : Game {
         score = newScore
         rng = Rng.fromState(rngState)
         status = GameStatus.Running
-        paintPointerId = NO_POINTER
         paintValue = -1
         lastPaintedIdx = -1
         paintedThisMove = false
@@ -529,8 +534,10 @@ public class NonogramGame : Game {
         private const val MAX_CLUES: Int = NonogramGenerator.MAX_CLUES
         private const val MAX_CELLS: Int = MAX_SIZE * MAX_SIZE
 
-        private const val NO_POINTER: Int = -1
         private const val CLUE_MARGIN_FRACTION: Float = 0.24f
+        private const val SIDE_MARGIN_PT: Float = 12f
+        private const val END_TITLE_GAP_PT: Float = 26f
+        private const val END_TITLE_PT: Float = 26f
 
         private const val BUTTON_HEIGHT_PT: Float = 64f
         private const val BUTTON_GAP_PT: Float = 16f
