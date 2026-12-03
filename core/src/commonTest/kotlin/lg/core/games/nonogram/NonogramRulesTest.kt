@@ -1,6 +1,7 @@
 package lg.core.games.nonogram
 
 import lg.core.GameStatus
+import lg.core.games.nonogram.NonogramGame.Companion.STATE_FILLED
 import lg.core.util.Rng
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -221,5 +222,28 @@ public class NonogramRulesTest {
         val game = newGame()
         assertFalse(game.restore("not a valid save"))
         assertFalse(game.restore(""))
+    }
+
+    @Test
+    public fun aClueIsBoldOnceTheRunOfItsNumberIsFilled(): Unit {
+        val game = newGame()
+        game.debugStartWithDifficulty(NonogramGenerator.Difficulty.entries.first())
+        game.resize(360f, 640f)
+        // Row 0: the clues are read from the game, and nothing is filled yet.
+        val scene = lg.core.scene.Scene()
+        game.render(scene)
+        val clues = game.debugRowClueCount(0)
+        for (k in 0 until clues) assertFalse(game.debugRowSatisfied(0, k))
+
+        // Fill exactly the first clue's run, from the left edge of row 0.
+        val first = game.debugRowClue(0, 0)
+        for (c in 0 until first) game.debugSetState(c, STATE_FILLED)
+        game.render(scene)
+        assertTrue(game.debugRowSatisfied(0, 0), "a run of $first matches the clue $first")
+
+        // A run that is too long matches nothing.
+        game.debugSetState(first, STATE_FILLED)
+        game.render(scene)
+        assertFalse(game.debugRowSatisfied(0, 0), "a run of ${first + 1} does not match $first")
     }
 }

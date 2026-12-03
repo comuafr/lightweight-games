@@ -77,6 +77,12 @@ public class NonogramGame : Game {
     private val colClueCount = IntArray(MAX_SIZE)
     private val colClues = IntArray(MAX_SIZE * MAX_CLUES)
 
+    // Which clue numbers are matched by the player's runs of filled cells (drawn in bold), and the scratch to find them.
+    private val rowSatisfied = BooleanArray(MAX_SIZE * MAX_CLUES)
+    private val colSatisfied = BooleanArray(MAX_SIZE * MAX_CLUES)
+    private val runLengths = IntArray(MAX_SIZE)
+    private val runUsed = BooleanArray(MAX_SIZE)
+
     private var paintValue: Int = -1
     private var paintPointerId: Int = NO_POINTER
     private var lastPaintedIdx: Int = -1
@@ -258,6 +264,11 @@ public class NonogramGame : Game {
     internal fun debugStartWithDifficulty(d: NonogramGenerator.Difficulty): Unit = startWithDifficulty(d)
     internal fun debugPicture(idx: Int): Boolean = picture[idx]
     internal fun debugCellState(idx: Int): Int = cellState[idx]
+    internal fun debugSetState(idx: Int, state: Int) {
+        cellState[idx] = state
+    }
+    internal fun debugRowSatisfied(row: Int, k: Int): Boolean = rowSatisfied[row * MAX_CLUES + k]
+    internal fun debugColSatisfied(col: Int, k: Int): Boolean = colSatisfied[col * MAX_CLUES + k]
     internal fun debugRowClueCount(row: Int): Int = rowClueCount[row]
     internal fun debugRowClue(row: Int, k: Int): Int = rowClues[row * MAX_CLUES + k]
     internal fun debugColClueCount(col: Int): Int = colClueCount[col]
@@ -336,8 +347,56 @@ public class NonogramGame : Game {
             scene.line(gridOriginX, gy, gridOriginX + gridSide, gy, Palette.GRID, width = w)
         }
 
+        updateSatisfied()
         for (row in 0 until size) drawRowClue(scene, row)
         for (col in 0 until size) drawColClue(scene, col)
+    }
+
+    /**
+     * Finds which clue numbers are matched: a clue is matched when the player has a run of exactly that many filled
+     * cells in its line (runs are final as soon as a cell is empty or the edge is reached). Each run matches one clue,
+     * read from the top or the left.
+     */
+    private fun updateSatisfied() {
+        for (row in 0 until size) {
+            val runs = collectRuns(row * size, 1)
+            matchClues(rowClues, row * MAX_CLUES, rowClueCount[row], rowSatisfied, row * MAX_CLUES, runs)
+        }
+        for (col in 0 until size) {
+            val runs = collectRuns(col, size)
+            matchClues(colClues, col * MAX_CLUES, colClueCount[col], colSatisfied, col * MAX_CLUES, runs)
+        }
+    }
+
+    /** Fills [runLengths] with the runs of filled cells of a line starting at [start] with [step]. @return their count. */
+    private fun collectRuns(start: Int, step: Int): Int {
+        var n = 0
+        var run = 0
+        for (k in 0 until size) {
+            if (cellState[start + k * step] == STATE_FILLED) {
+                run++
+            } else if (run > 0) {
+                runLengths[n++] = run
+                run = 0
+            }
+        }
+        if (run > 0) runLengths[n++] = run
+        return n
+    }
+
+    private fun matchClues(clues: IntArray, clueBase: Int, count: Int, out: BooleanArray, outBase: Int, runs: Int) {
+        for (r in 0 until runs) runUsed[r] = false
+        for (k in 0 until count) {
+            out[outBase + k] = false
+            val wanted = clues[clueBase + k]
+            for (r in 0 until runs) {
+                if (!runUsed[r] && runLengths[r] == wanted) {
+                    runUsed[r] = true
+                    out[outBase + k] = true
+                    break
+                }
+            }
+        }
     }
 
     private fun drawRowClue(scene: Scene, row: Int) {
@@ -346,7 +405,7 @@ public class NonogramGame : Game {
         val pitch = (clueMargin / (count.coerceAtLeast(1))).coerceAtMost(cellSize).coerceAtLeast(1f)
         for (k in 0 until count) {
             val x = gridOriginX - clueMargin + k * pitch + pitch / 2f
-            scene.number(x, y, rowClues[row * MAX_CLUES + k], Palette.FG, cellSize * 0.42f, Align.CENTER)
+            drawClue(scene, x, y, rowClues[row * MAX_CLUES + k], rowSatisfied[row * MAX_CLUES + k])
         }
     }
 
@@ -356,8 +415,20 @@ public class NonogramGame : Game {
         val pitch = (clueMargin / (count.coerceAtLeast(1))).coerceAtMost(cellSize).coerceAtLeast(1f)
         for (k in 0 until count) {
             val y = gridOriginY - clueMargin + k * pitch + pitch / 2f
-            scene.number(x, y, colClues[col * MAX_CLUES + k], Palette.FG, cellSize * 0.42f, Align.CENTER)
+            drawClue(scene, x, y, colClues[col * MAX_CLUES + k], colSatisfied[col * MAX_CLUES + k])
         }
+    }
+
+    /** A clue number; a matched one is bold, drawn twice with a small offset (the scene has no bold weight). */
+    private fun drawClue(scene: Scene, x: Float, y: Float, value: Int, bold: Boolean) {
+        val size = cellSize * 0.42f
+        if (!bold) {
+            scene.number(x, y, value, Palette.FG, size, Align.CENTER)
+            return
+        }
+        val offset = cellSize * 0.035f
+        scene.number(x - offset, y, value, Palette.FG, size, Align.CENTER)
+        scene.number(x + offset, y, value, Palette.FG, size, Align.CENTER)
     }
 
     // --- Save / restore -----------------------------------------------------
